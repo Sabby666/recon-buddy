@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="528" viewBox="0 0 1000 528" role="img" aria-labelledby="title desc">
+<title id="title">Recon Buddy — UI illustration</title>
+<desc id="desc">An illustrated local scan of demo.example with a WordPress generator clue, Angular and jQuery. A comparison and the separate AI confirmation are shown alongside.</desc>
+<style>
+text{font:16px Arial,sans-serif;fill:#1b2823}.heading{font:bold 19px Arial,sans-serif}.label{font:bold 13px monospace;letter-spacing:1px;fill:#375748}.sub{font:14px Arial,sans-serif;fill:#4d6459}.mono{font:14px monospace}.white{fill:white;font-weight:bold}.site{font:34px Georgia,serif}
+</style>
+<rect width="1000" height="528" rx="20" fill="#eeefe8"/>
+<path d="M512 280H544V121H586M544 280V370H586" fill="none" stroke="#709181" stroke-width="2" stroke-dasharray="5 5"/>
+<circle cx="544" cy="280" r="6" fill="#386450"/>
+<rect x="36" y="30" width="476" height="468" rx="15" fill="white"/>
+<circle cx="74" cy="66" r="17" fill="#1b2823"/><circle cx="74" cy="66" r="10" fill="none" stroke="#bce6ce" stroke-width="3"/>
+<path d="M74 66l11-11" stroke="#bce6ce" stroke-width="3"/><circle cx="74" cy="66" r="3" fill="#bce6ce"/>
+<text x="102" y="72" class="heading">Recon Buddy</text><text x="416" y="72" class="sub">Settings</text>
+<path d="M36 96h476M62 267h424M62 383h424" stroke="#dce3dc"/>
+<text x="62" y="125" class="label">COMPLETE · 10:42 AM</text>
+<text x="62" y="164" class="site">demo.example</text>
+<rect x="62" y="184" width="424" height="40" rx="6" fill="#1b2823"/><text x="274" y="210" text-anchor="middle" class="white">Scan current tab</text>
+<rect x="62" y="231" width="141" height="30" rx="5" fill="#daebdf"/>
+<text x="100" y="252">Findings</text><text x="241" y="252">Reports</text><text x="379" y="252">Assistant</text>
+<text x="62" y="294" class="label">CMS</text>
+<text x="62" y="322" class="heading">WordPress</text><text x="192" y="322" class="mono">6.5.2</text><text x="434" y="322" class="label">HIGH</text>
+<rect x="62" y="336" width="424" height="34" rx="5" fill="#f5f6f2"/><text x="74" y="358" class="mono">Generator · WordPress 6.5.2</text>
+<text x="62" y="409" class="label">FRAMEWORK</text><text x="62" y="433">Angular   17.1.0</text>
+<text x="62" y="460" class="label">LIBRARY</text><text x="62" y="483">jQuery   3.7.1</text>
+<text x="582" y="48" class="label">UI ILLUSTRATION   /   SAMPLE DATA</text>
+<rect x="580" y="72" width="384" height="176" rx="15" fill="#fff"/>
+<text x="604" y="106" class="label">REPORTS</text><text x="604" y="138" class="heading">Compare snapshots</text>
+<text x="604" y="171" class="mono">WordPress   6.5.1 → 6.5.2</text>
+<rect x="604" y="191" width="112" height="35" rx="6" fill="#eef3ee"/><text x="620" y="214">Copy JSON</text>
+<rect x="728" y="191" width="154" height="35" rx="6" fill="#eef3ee"/><text x="744" y="214">Copy Markdown</text>
+<rect x="580" y="268" width="384" height="230" rx="15" fill="#fff"/>
+<text x="604" y="302" class="label">ASSISTANT   /   OPTIONAL</text><text x="604" y="334" class="heading">Review your selection</text>
+<text x="604" y="365" class="sub">api.openai.com · gpt-4o-mini</text>
+<text x="604" y="400" class="mono">WordPress · 6.5.2</text>
+<rect x="604" y="429" width="188" height="42" rx="6" fill="#1b2823"/><text x="623" y="456" class="white">Confirm and send</text>
+</svg>

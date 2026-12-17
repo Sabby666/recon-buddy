@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Recon Buddy",
+  "version": "1.0.0",
+  "minimum_chrome_version": "112",
+  "description": "Inspect technology clues on authorized pages locally, with optional AI notes.",
+  "icons": {"128":"extension/icon.png"},
+  "permissions": ["activeTab", "scripting", "storage"],
+  "optional_host_permissions": ["https://api.openai.com/*", "https://api.groq.com/*"],
+  "action": {"default_popup":"extension/popup.html", "default_title":"Recon Buddy"},
+  "background": {"service_worker":"extension/worker.js","type":"module"},
+  "options_page":"extension/options.html",
+  "content_security_policy": {
+    "extension_pages":"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.openai.com https://api.groq.com; object-src 'none'; base-uri 'none'; form-action 'none'"
+  }
+}
