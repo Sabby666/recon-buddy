@@ -4,7 +4,7 @@ const el = id => document.getElementById(id)
 const pageSize = 20
 let offset = 0
 const records = [...directory.values()].sort((a,b)=>a.source.localeCompare(b.source))
-const coverage = t => !t.active ? (t.shared ? 'Shared clue only' : 'Catalog only') :
+const coverage = t => t.blocked || !t.active ? (t.shared ? 'Shared clue only' : 'Catalog only') :
   (t.requires.length || t.requiredCategories.length || t.excludes.length) ? 'Conditional rule' : 'Direct rule'
 for (const name of [...groups.values()].sort()) el('findGroup').add(new Option(name,name))
 for (const {id,name} of [...categories].map(([id,c])=>({id,name:c.name})).sort((a,b)=>a.name.localeCompare(b.name)))
@@ -21,6 +21,7 @@ function entry(t) {
   add(t.categories.join(', ')+' — '+t.groups.join(', '))
   add(t.file+' · part '+t.batch+' · '+t.active+' direct · '+t.shared+' shared')
   if (t.name!==t.source) add('Reported as '+t.name)
+  if (t.blocked) add('A prerequisite has no available direct detection path.')
   if (t.requires.length) add('Requires '+t.requires.join(', '))
   if (t.requiredCategories.length) add('Required categories · '+t.requiredCategories.map(id=>categories.get(id).name).join(', '))
   if (t.excludes.length) add('Excluded when observed · '+t.excludes.join(', '))

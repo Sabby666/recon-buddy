@@ -65,6 +65,35 @@ for (const [key,rules] of index) {
     runtimePaths.push([key.slice(key.indexOf(':')+1),key.startsWith('numeric:')])
 }
 
+// A record can have valid literals yet depend on an unavailable server signal.
+// Compute reachability for the directory without treating any prerequisite as observed.
+const possible = new Set(catalog.map(t=>t.name))
+const possibleCats = new Set()
+for (const name of possible) for (const id of directory.get(name)?.cats ?? []) possibleCats.add(id)
+const conditional = []
+for (const t of directory.values()) {
+  if (!t.active) continue
+  if (t.requires.length || t.requiredCategories.length) conditional.push(t)
+  else {
+    possible.add(t.name)
+    for (const id of t.cats) possibleCats.add(id)
+  }
+}
+for (let pass=0; pass<16; pass++) {
+  const before = possible.size + possibleCats.size
+  for (const t of conditional) {
+    if (t.requires.every(n=>possible.has(canonical(n))) && t.requiredCategories.every(id=>possibleCats.has(id))) {
+      possible.add(t.name)
+      for (const id of t.cats) possibleCats.add(id)
+    }
+  }
+  if (possible.size + possibleCats.size===before) break
+}
+for (const t of conditional) {
+  t.blocked = !possible.has(t.name)
+  if (t.blocked) importedNames.delete(t.name)
+}
+
 // Resolve prerequisites from independent observations only. Cycles cannot bootstrap a finding.
 export function resolve(matches, core) {
   const known = new Set(core.map(t=>t.name)), ids = new Set()

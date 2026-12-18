@@ -18,7 +18,8 @@ assert.equal(inventory.reduce((n,t)=>n+t.converted+Object.values(t.skipped).redu
 assert.equal(inventory.reduce((n,t)=>n+t.converted,0),coverage.active+coverage.shared+coverage.excluded)
 assert.equal(coverage.active,8623)
 assert.equal(coverage.shared,156)
-assert.equal(importedNames.size,5103)
+assert.equal(importedNames.size+inventory.filter(t=>t.blocked).length,5103)
+assert.ok(inventory.filter(t=>t.blocked).every(t=>!importedNames.has(t.name)))
 assert.ok(runtimePaths.length<=5500)
 for (const t of inventory) {
   assert.ok(t.categories.length && t.categories.every(Boolean))
