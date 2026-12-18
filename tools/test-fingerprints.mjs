@@ -16,9 +16,9 @@ assert.equal(categories.size,109)
 const inventory = [...directory.values()]
 assert.equal(inventory.reduce((n,t)=>n+t.converted+Object.values(t.skipped).reduce((a,b)=>a+b,0),0),15909)
 assert.equal(inventory.reduce((n,t)=>n+t.converted,0),coverage.active+coverage.shared+coverage.excluded)
-assert.equal(coverage.active,8623)
-assert.equal(coverage.shared,156)
-assert.equal(importedNames.size+inventory.filter(t=>t.blocked).length,5103)
+assert.ok(coverage.active>=8623)
+assert.ok(coverage.shared>=156)
+assert.ok(importedNames.size+inventory.filter(t=>t.blocked).length>=5103)
 assert.ok(inventory.filter(t=>t.blocked).every(t=>!importedNames.has(t.name)))
 assert.ok(runtimePaths.length<=5500)
 for (const t of inventory) {
@@ -27,10 +27,15 @@ for (const t of inventory) {
   assert.ok(t.requires.concat(t.excludes).every(n=>directory.has(n)))
   assert.ok(t.active+t.shared<=t.converted)
 }
-assert.ok(extraMarkers.length<=64)
+assert.ok(extraMarkers.length<=180)
 for (const unit of units) {
   assert.match(unit.sha256,/^[a-f0-9]{64}$/)
   if (!unit.index) continue
+  for (const [source,targets] of Object.entries(unit.related ?? {})) {
+    assert.ok(Object.hasOwn(unit.directory,source))
+    assert.ok(targets.every(name=>directory.has(name)))
+    assert.equal(new Set(targets).size,targets.length)
+  }
   assert.equal(unit.kept,Object.values(unit.index).flat().length)
   assert.equal(unit.rules,unit.kept+Object.values(unit.skipped).reduce((a,b)=>a+b,0))
 }

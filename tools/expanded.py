@@ -97,7 +97,78 @@ def extra(field, key, raw):
     return None
 
 
-def expand(rows, collisions, original):
+def additional(field, key, raw):
+    """Recognize reviewed syntax only. All returned tokens are literal strings."""
+    if len(raw) > 256:
+        return None
+    pattern, *tags = raw.split(SEPARATOR)
+    version = tags == [r"version:\1"]
+    if tags and not version:
+        return None
+    literal = pattern.removeprefix("^").removesuffix("$").replace(r"\.", ".").replace(r"\/", "/")
+    if field == "meta" and key.lower() == "generator":
+        literal = literal.replace(r"\s", " ").replace(r"\(", "(").replace(r"\)", ")").strip()
+        prefix = ""
+        if version:
+            captures = (*CAPTURES, "([0-9.]+)", "(.*)", "(.+)", r"(\d+\.\d+.*)")
+            suffix = next((p+c for c in captures for p in (" v", " V", " ") if literal.endswith(p+c)), "")
+            if not suffix:
+                return None
+            prefix = suffix[1] if suffix[1] in "vV" else ""
+            literal = literal[:-len(suffix)]
+        if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _!./()-]{3,68}", literal):
+            return "generator", literal.lower(), prefix, version, None
+    if field == "dom" and not version:
+        for branch in pattern.split(",")[:6]:
+            branch = branch.strip()
+            if re.fullmatch(r"(?:script|body|main|section|img|div|span|footer|form|html|nav|header|button|ul)[.#][a-zA-Z][\w-]{6,56}", branch, re.ASCII):
+                return "marker", branch, "", False, None
+            if re.fullmatch(r"(?:script|body|main|section|img|div|span|html)\[data-[a-z][a-z0-9-]{5,48}\]", branch) and not PRIVATE.search(branch):
+                return "marker", branch, "", False, None
+            node = RESOURCE.fullmatch(branch)
+            if node and (node[1], node[2]) in {("link","href"), ("script","src")}:
+                path = node[3]
+                if path.startswith("/wp-content/"):
+                    return wp_path(path, "style" if node[1] == "link" else "script")
+    if field == "scriptSrc":
+        if literal.startswith("/wp-content/"):
+            return wp_path(literal, "script")
+        if not version:
+            for pre in ("https?://", "https://", "http://", "(?:https?:)?//"):
+                if literal.startswith(pre):
+                    address = domain(literal[len(pre):])
+                    if address:
+                        return "script", *address, False, None
+            for pre in ("(?:^|/)", "/"):
+                if literal.startswith(pre):
+                    filename = literal[len(pre):].removesuffix(r"(?:\?|$)")
+                    if re.fullmatch(r"[A-Za-z][\w-]{6,55}(?:\.min)?\.js", filename, re.ASCII):
+                        return "file", filename, "", False, None
+    return None
+
+
+def wp_path(path, kind):
+    # A slug and optional literal filename are separate from any cache query.
+    asset = re.fullmatch(r"/wp-content/(plugins|themes)/([a-z0-9_-]{3,64})/([a-zA-Z0-9_./-]*)", path.split(r"\?", 1)[0].removesuffix("(?:"))
+    if not asset or ".." in path:
+        return None
+    folder, slug, suffix = asset.groups()
+    return kind+"WP", folder+"/"+slug, suffix, False, None
+
+
+def implications(record):
+    targets = []
+    for raw in record.get("implies", []):
+        name, *tags = raw.split(SEPARATOR)
+        if len(tags)>1 or (tags and not re.fullmatch(r"confidence:(?:100|[1-9]?[0-9])|version:[0-9.]{1,19}", tags[0])):
+            raise ValueError("invalid implication metadata")
+        # Never promote an upstream version or confidence to page evidence.
+        if name not in targets:
+            targets.append(name)
+    return targets
+
+
+def expand(rows, collisions, original, schema=3):
     directory, additions = {}, defaultdict(list)
     for name, record in rows.items():
         seen, skipped = set(), Counter()
@@ -109,6 +180,8 @@ def expand(rows, collisions, original):
                 rule, reason = None, "filename"
             if not rule:
                 rule = extra(field, key, raw)
+                if not rule and schema == 3:
+                    rule = additional(field, key, raw)
             elif not gated:
                 if rule in seen:
                     skipped["duplicate"] += 1
@@ -122,4 +195,7 @@ def expand(rows, collisions, original):
             additions[signal + ":" + literal].append([name, path, version, confidence])
         directory[name] = [record["cats"], deps[0], record.get("requiresCategory", []),
                            deps[1], len(seen), dict(skipped)]
-    return {**original, "schema": 2, "directory": directory, "extra": additions}
+    result = {**original, "schema": schema, "directory": directory, "extra": additions}
+    if schema == 3:
+        result["related"] = {n: implications(r) for n,r in rows.items() if r.get("implies")}
+    return result

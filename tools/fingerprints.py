@@ -218,7 +218,7 @@ def batches(data, hashes, expanded=False):
                                           **convert(part, collisions, data["categories.json"])}
                 if expanded:
                     from expanded import expand
-                    result = expand(part, collisions, result)
+                    result = expand(part, collisions, result, 2 if expanded == 2 else 3)
                 yield f"{source}/{batch}", result
         else:
             for ident in sorted(rows, key=int):

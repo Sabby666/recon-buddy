@@ -21,6 +21,17 @@ class ExpandedTests(unittest.TestCase):
         self.assertIsNone(e.extra("dom", "", "img[src*='x.test'] > span"))
         self.assertIsNone(e.extra("js", "Example.version", r"(.+)\;version:\2"))
 
+    def test_safe_forms(self):
+        self.assertEqual(e.additional("meta", "generator", r"^AptusShop\.pl$")[1],"aptusshop.pl")
+        self.assertEqual(e.additional("dom", "", "script#yoast-schema-graph")[0],"marker")
+        self.assertEqual(e.additional("dom", "", "link[href*='/wp-content/plugins/demo/']")[:2],
+                         ("styleWP","plugins/demo"))
+        self.assertIsNone(e.additional("dom", "", "div.x:has(body)"))
+        self.assertIsNone(e.additional("scriptSrc", "", "/wp-content/plugins/demo/../private"))
+        self.assertEqual(e.implications({"implies":[r"Demo\;version:1",r"Demo\;confidence:75"]}),["Demo"])
+        with self.assertRaises(ValueError):
+            e.implications({"implies":[r"Demo\;version:guess"]})
+
     def test_complete(self):
         rows = {"Only headers":{"cats":[1],"headers":{"Test":"secret"}},
                 "Plugin":{"cats":[1],"requires":["Only headers"],"js":{"PluginName":""}},

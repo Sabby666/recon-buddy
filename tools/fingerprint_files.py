@@ -24,7 +24,7 @@ def reviewed(root, migrating=False):
     imports = []
     names = []
     data = fp.load(root)
-    prior = dict(fp.batches(*data)) if migrating else {}
+    prior = dict(fp.batches(*data, expanded=2)) if migrating else {}
     for unit, row in fp.batches(*data, expanded=True):
         path = filename(row)
         file = ROOT / path
