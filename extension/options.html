@@ -22,4 +22,16 @@
 <p>Snapshots are saved only when you choose Save snapshot. This device keeps up to 20 across all hosts. Clearing removes them all.</p>
 <button type="button" id="erase">Clear history</button><span role="status" id="historyStatus"></span></section>
 <div class="row"><button class="primary">Save settings</button><span role="status" id="status"></span></div>
-</form></main><script type="module" src="options.js"></script></body></html>
+</form>
+<section id="library">
+<h2>Technology directory</h2>
+<p>Browse the imported catalog offline. Entries here are independent of scan results. Coverage describes imported rules only.</p>
+<label>Search by technology<input id="findTech" type="search" maxlength="96" autocomplete="off"></label>
+<label>Group<select id="findGroup"><option value="">All groups</option></select></label>
+<label>Category<select id="findCategory"><option value="">All categories</option></select></label>
+<label>Coverage<select id="findCoverage"><option value="">All records</option>
+<option>Direct rule</option><option>Conditional rule</option><option>Shared clue only</option><option>Catalog only</option></select></label>
+<p id="libraryStatus" role="status"></p>
+<div id="records"></div>
+<div class="row"><button id="previousPage">Previous</button><button id="nextPage">Next</button></div>
+</section></main><script type="module" src="directory.js"></script><script type="module" src="options.js"></script></body></html>

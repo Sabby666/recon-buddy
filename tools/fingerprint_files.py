@@ -54,7 +54,7 @@ def package_files():
                    "unexpected fingerprint module")
         parent = (ROOT / item).parent
         fp.require(not parent.is_symlink() and not parent.parent.is_symlink(), "linked directory")
-    return ["fingerprints.js", INDEX.name, *entries]
+    return ["directory.js", "fingerprints.js", INDEX.name, *entries]
 
 
 if __name__ == "__main__":
