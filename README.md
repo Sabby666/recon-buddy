@@ -14,11 +14,15 @@ Filter matched technologies by name, category or group. Reports keep all finding
 
 | Source | Conversion | Active imported coverage |
 | --- | --- | --- |
-| 27 files, 7,728 records, 15,909 conditions | 2,006 candidates, 2,082 retained conditions, 13,827 skipped | 1,980 literal rules covering 1,915 names before overlap with hand-written rules |
+| 27 files, 7,728 records, 15,909 conditions | 8,787 converted, 7,122 skipped | 8,623 individual clues, 156 shared clues, 8 disabled clues |
 
 The [migration ledger](docs/fingerprint-ledger.md) lists every data commit, file and count. The [workflow](docs/fingerprint-import.md) covers the 17 groups, 109 categories, source hashes, licensing, tests and incremental updates. The owner authorized integration of their original data. The source directory had no separate license notice. Confirm redistribution terms before publishing.
 
-The local index uses exact script hosts, restricted paths, generator tokens, fixed DOM clues and selected window properties. It suppresses another 102 ambiguous or unsuitable candidates. There are no inferred dependencies, imported executable regexes, background scans or remote updates. Imported matches alone have Medium confidence. Source confidence numbers describe rules, not probabilities. Only explicit numeric version clues are shown. Hidden bundles and unsupported signals leave gaps.
+Open **Settings → Technology directory** to browse all 7,728 records by name, group, category or coverage. Expand an entry for its source batch, prerequisites and reasons for excluded conditions. The directory includes records with no usable page clue. Scans show observed matches only.
+
+The index has candidate paths for 5,092 distinct imported names after aliases and prerequisite checks. This is an upper bound. Searchable records, candidate names and confirmed observations are different counts. The matcher checks parsed resource hosts and paths, generator values, fixed DOM markers and allowlisted JavaScript data properties. It never enumerates window keys. Only presence and explicit numeric versions leave the property check. Shared clues require independent support. Dependencies can restrict a match but never create one.
+
+The extension cannot verify products that require private server information, cookies, DNS, response inspection or probes. It never loads external catalog data, evaluates source regexes or treats a detection as a vulnerability. See the [expanded migration ledger](docs/fingerprint-ledger.md#complete-directory) for every batch.
 
 ## Installation
 

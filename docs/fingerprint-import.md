@@ -8,8 +8,8 @@ Use Python 3.9+ from the repository root. Set SOURCE to the external directory c
 
 ```sh
 python3 -B tools/test_fingerprints.py
-python3 -B tools/fingerprints.py "$SOURCE"
-python3 -B tools/fingerprints.py "$SOURCE" --emit groups.json/1
+python3 -B tools/fingerprints.py "$SOURCE" --expanded
+python3 -B tools/fingerprints.py "$SOURCE" --expanded --emit groups.json/1
 ```
 
 The last command prints one JSON object to stdout. Review it before saving. Process group IDs then category IDs numerically, one record per commit. Next use the exact relative technology filename and one-based batch number, such as `technologies/_.json/1`. Files and names sort by Unicode code point. Each part covers at most 350 original records, including skips. Check digests against prior parts and stop if a source changed. Validate referenced records against the source and the already approved metadata. Run the tooling tests and `npm test` before each commit, stage only reviewed paths, and report the hash and counts in the ledger.
@@ -18,10 +18,10 @@ The last command prints one JSON object to stdout. Review it before saving. Proc
 
 The development tool produces review candidates. The extension imports reviewed units through a static module index. A product maps to category IDs and their group IDs. The index key combines a signal type with a literal. Each value lists tuples of product name, path or version prefix, explicit version flag and optional source confidence. Confidence is a rule annotation, not a probability.
 
-- Script tokens require an exact host and a literal path. A trailing slash denotes a directory prefix. Never include query strings or credentials.
+- Resource tokens require an exact host or a label-bounded subdomain suffix and a literal path. A separate filename index checks only complete basenames. A trailing slash denotes a directory prefix. Never include query strings or credentials.
 - Generator tokens require a product boundary. Only recognized numeric capture templates with an explicit first-group version instruction set the flag. Runtime verification must bound dotted numbers, retain conflicting versions with their evidence and omit raw inputs.
-- DOM tokens cover simple selectors. Global names are restricted to existing presence checks. Review specificity and name overlap with the existing catalog before activation.
-- Unsupported signals, unsafe syntax, ambiguous case collisions, prerequisite-dependent records and duplicate tokens are counted separately. Implications provide no direct evidence. Each condition counts once, including individual nested DOM checks. Records without retained conditions are omitted.
+- DOM tokens cover simple selectors. Runtime slots allow fixed own data descriptors, without invoking getters. Presence requires an object or function. Explicit version slots accept only bounded dotted numeric strings. Review specificity and name overlap with the existing catalog before activation.
+- Unsafe patterns, unsupported signals and duplicate conditions have per-record skip counts. Ambiguous shared clues require independent support. Implications provide no direct evidence. Each condition counts once, including individual nested DOM checks. Every record remains in the offline directory.
 
 Keep provider settings, snapshots and private data outside all fixtures. No source regex executes during conversion. Browser verification remains separate from offline tests.
 
@@ -32,6 +32,7 @@ Store each emitted JSON object prefixed with the literal `export default ` in th
 
 ```sh
 python3 -B tools/test_fingerprints.py
+python3 -B tools/test_expanded.py
 python3 -B tools/fingerprint_files.py "$SOURCE"
 node tools/test-fingerprints.mjs
 npm test
@@ -41,8 +42,12 @@ The file check regenerates every unit in memory and compares exact bytes, digest
 
 ## Coverage limits
 
-The converter skipped 13,827 conditions. Each batch records one reason per skip. Unsupported inputs include general page URLs, headers, cookies, DNS, XHR, certificates, probes, robots files, source text, script bodies, arbitrary DOM attributes and unapproved JavaScript properties. The converter withholds all rules from case-colliding records and products needing prerequisites or exclusions. It discards unsupported version and confidence instructions. No product descriptions, icons or website URLs were imported.
+Schema 2 preserves the first conversion in each module for reproducible comparisons. Use the directory and extra index together with the original index. The original top-level kept and skipped counts describe the first pass only. Use `--expanded` for current counts. The strict file checker verifies every unit. Its optional `--migrating` switch also accepts the exact previous format during incremental upgrades.
 
-A second pass suppresses 102 candidates including identical literals claimed by different products, script filenames parsed as hosts and broad Google tag or payment asset clues. The remaining 1,980 rules cover 1,915 indexed names. The browser matches those by signal key, with at most 2,500 script references, 20 generators, 256 marker inputs and 32 runtime signals. It limits indexed comparisons to 10,000 and total findings to 300. Reaching a work or finding limit marks the scan partial. Repeated clues merge under the canonical name. Distinct numeric versions remain attached to their evidence. Groups and categories are combined when the same product matches both catalogs.
+The 27 input files contain 7,728 records and 15,909 conditions. Conversion accounts for 8,787 compiled literals and 7,122 skipped conditions. Among the compiled clues, 156 are shared and eight are disabled because they are too broad or incomplete. The 8,623 remaining clues include rules subject to prerequisites and exclusions. Some have no reachable prerequisite. Repeated aliases merge in scans while both original entries remain searchable. The 161 data modules occupy 978,356 bytes before compression.
 
-The 161 local data modules occupy 212,960 bytes before ZIP compression. Counts describe this specific migration. Product aliases and overlap with the hand-written catalog mean that counts cannot simply be added. Never infer vulnerability, runtime execution or server configuration from a reference.
+The scanner reads the top document only. Limits include 2,500 resources, 20 generators, 256 marker inputs, 5,500 fixed property paths, 256 additional property hits, 10,000 indexed rule comparisons, 16 dependency passes and 300 findings. The scanner flags truncated resource, property, comparison and finding samples. Unresolved dependencies and cycles do not create matches. Each required product and category must have direct support. A competing observation can suppress a match. Shared clues cannot introduce a product on their own.
+
+The converter handles selected URL forms, DOM resource references, literal markers, script filenames, plugin paths, generator tokens and restricted numeric captures. It never runs source expressions. Named properties use fixed descriptors up to three levels deep. Inputs such as access tokens, private storage and credentials are excluded. The Web Forms marker checks for a hidden element without reading its value. An SDK, marker or asset proves neither execution nor the server stack.
+
+Only directory metadata and validated tokens ship. Unsupported inputs include unbounded regexes, general page URLs, raw HTML and inline scripts, arbitrary text and CSS, cookies, general response headers, DNS, certificates, probes, robots files and network monitoring. Forty records have no direct condition in the source. Suggestions and implications cannot make those detectable. No third-party rule downloads are required.
