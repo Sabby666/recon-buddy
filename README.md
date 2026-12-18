@@ -8,6 +8,18 @@
 
 *UI illustration with sample data. This is a diagram of the workflow.*
 
+## Imported fingerprints
+
+Filter matched technologies by name, category or group. Reports keep all findings. The assistant accepts up to 50 explicitly selected findings per preview.
+
+| Source | Conversion | Active imported coverage |
+| --- | --- | --- |
+| 27 files, 7,728 records, 15,909 conditions | 2,006 candidates, 2,082 retained conditions, 13,827 skipped | 1,980 literal rules covering 1,915 names before overlap with hand-written rules |
+
+The [migration ledger](docs/fingerprint-ledger.md) lists every data commit, file and count. The [workflow](docs/fingerprint-import.md) covers the 17 groups, 109 categories, source hashes, licensing, tests and incremental updates. The owner authorized integration of their original data. The source directory had no separate license notice. Confirm redistribution terms before publishing.
+
+The local index uses exact script hosts, restricted paths, generator tokens, fixed DOM clues and selected window properties. It suppresses another 102 ambiguous or unsuitable candidates. There are no inferred dependencies, imported executable regexes, background scans or remote updates. Imported matches alone have Medium confidence. Source confidence numbers describe rules, not probabilities. Only explicit numeric version clues are shown. Hidden bundles and unsupported signals leave gaps.
+
 ## Installation
 
 1. Download and extract this repository, or clone it. Use Chrome or Chromium 112+.
@@ -32,7 +44,7 @@ Page titles appear only in the overview. Snapshots and reports omit titles, raw 
 
 ## How detection works
 
-The [local catalog](extension/catalog.js) covers 54 technologies across CMSs, site generators, commerce, payments, frameworks, libraries, analytics, CDNs and hosting. It is intentionally smaller than Wappalyzer’s maintained database. High and Medium describe local rule specificity. They are not probabilities. Multiple weak matches do not add up to High. A matching resource can be unused, a global can be spoofed and a CDN can serve just one file.
+The [hand-written catalog](extension/catalog.js) covers 54 technologies across CMSs, site generators, commerce, payments, frameworks, libraries, analytics, CDNs and hosting. It is intentionally smaller than Wappalyzer’s maintained database. High and Medium describe local rule specificity. They are not probabilities. Multiple weak matches do not add up to High. A matching resource can be unused, a global can be spoofed and a CDN can serve just one file.
 
 | Example signal | Reported result |
 | --- | --- |
@@ -115,7 +127,7 @@ The key stays in [Chrome session storage](https://developer.chrome.com/docs/exte
 
 Run `npm test` or `node test.js` with Node 22+. No install is needed. Offline tests compare manifests, exercise matching and report formatting, and mock Chrome and provider calls. They do not launch a browser.
 
-Rules ship as reviewed JavaScript. There is no upstream synchronization, generated dump or build step. For a cdnjs change, check the package listing, edit its literal `cdnFiles` arguments and provenance link, add a typed resource fixture and a near miss, then run `npm test` before reloading. For updates, confirm the marker against a public product example or an authorized local fixture. Record its origin and review any license terms before contributing. Never paste third-party rule sets into the catalog.
+Rules ship as reviewed JavaScript. The local index ships with the source. No synchronization or build step is required to load it. For a cdnjs change, check the package listing, edit its literal `cdnFiles` arguments and provenance link, add a typed resource fixture and a near miss, then run `npm test` before reloading. For updates, confirm the marker against a public product example or an authorized local fixture. Record its origin and review any license terms before contributing. Never paste third-party rule sets into the catalog.
 
 Extend [signals.js](extension/signals.js) only for fixed selectors or property paths. Add bounded signatures in [catalog.js](extension/catalog.js) with a name, category, description, alternative signal patterns and optional confidence. Keep matches limited to safe fragments. Capture only explicit versions in group one. Include positive, negative and conflict fixtures in [test.js](test.js). Keep both manifests aligned, check both load paths and avoid private data in issues or pull requests.
 
