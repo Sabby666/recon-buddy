@@ -19,19 +19,27 @@ def filename(row):
     return f"fingerprints/technologies/{stem}-{row['batch']}.js"
 
 
-def reviewed(root):
+def reviewed(root, migrating=False):
     totals = Counter()
     imports = []
     names = []
-    for unit, row in fp.batches(*fp.load(root)):
+    data = fp.load(root)
+    prior = dict(fp.batches(*data)) if migrating else {}
+    for unit, row in fp.batches(*data, expanded=True):
         path = filename(row)
         file = ROOT / path
+        if migrating and file.read_bytes() == b"export default " + fp.encode(prior[unit]):
+            row = prior[unit]
         fp.require(file.is_file() and not file.is_symlink() and
                    file.read_bytes() == b"export default " + fp.encode(row), "mismatch in " + unit)
         key = f"unit{len(names)}"
         names.append(key)
         imports.append(f"import {key} from './{path}'")
-        if "products" in row:
+        if "directory" in row:
+            rows = row["directory"].values()
+            totals.update(records=row["records"], retained=sum(bool(r[4]) for r in rows),
+                          rules=row["rules"], converted=sum(r[4] for r in rows))
+        elif "products" in row:
             totals.update(records=row['records'], retained=len(row['products']),
                           rules=row['rules'], converted=row['kept'])
     print(dict(totals))
@@ -52,9 +60,10 @@ def package_files():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
+    parser.add_argument("--migrating", action="store_true")
     parser.add_argument("--write-index", action="store_true")
     args = parser.parse_args()
-    expected = reviewed(args.root)
+    expected = reviewed(args.root, args.migrating)
     if args.write_index:
         INDEX.write_text(expected)
     fp.require(INDEX.read_text() == expected, "stale index")

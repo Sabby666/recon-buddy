@@ -200,7 +200,7 @@ def convert(rows, collisions, cats):
             "skipped": dict(skips), "rules": kept + sum(skips.values())}
 
 
-def batches(data, hashes):
+def batches(data, hashes, expanded=False):
     folded = defaultdict(list)
     for key, rows in data.items():
         if key.startswith("technologies/"):
@@ -214,8 +214,12 @@ def batches(data, hashes):
             for offset in range(0, len(names), BATCH):
                 part = {n: rows[n] for n in names[offset:offset+BATCH]}
                 batch = offset // BATCH + 1
-                yield f"{source}/{batch}", {**base, "batch": batch,
+                result = {**base, "batch": batch,
                                           **convert(part, collisions, data["categories.json"])}
+                if expanded:
+                    from expanded import expand
+                    result = expand(part, collisions, result)
+                yield f"{source}/{batch}", result
         else:
             for ident in sorted(rows, key=int):
                 yield f"{source}/{ident}", {**base, "id": int(ident), "record": rows[ident]}
@@ -224,11 +228,12 @@ def batches(data, hashes):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
+    parser.add_argument("--expanded", action="store_true")
     parser.add_argument("--emit", help="one exact unit identifier from the inventory")
     args = parser.parse_args()
     data, hashes = load(args.root)
     totals = Counter()
-    for unit, output in batches(data, hashes):
+    for unit, output in batches(data, hashes, args.expanded):
         payload = encode(output)
         if args.emit:
             if args.emit == unit:
@@ -237,7 +242,12 @@ def main():
             continue
         counts = dict(records=output.get("records", 1), products=len(output.get("products", {})),
                       rules=output.get("rules", 0), kept=output.get("kept", 0), bytes=len(payload))
-        print(unit, counts, output.get("skipped", {}))
+        if "directory" in output:
+            rows = output["directory"].values()
+            counts.update(products=sum(bool(r[4]) for r in rows), kept=sum(r[4] for r in rows))
+            print(unit, counts)
+        else:
+            print(unit, counts, output.get("skipped", {}))
         totals.update(counts)
     require(not args.emit, "unknown unit")
     totals["records"] -= len(data["groups.json"]) + len(data["categories.json"])
