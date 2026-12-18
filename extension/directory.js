@@ -22,6 +22,7 @@ function entry(t) {
   add(t.file+' · part '+t.batch+' · '+t.active+' direct · '+t.shared+' shared')
   if (t.name!==t.source) add('Reported as '+t.name)
   if (t.blocked) add('A prerequisite has no available direct detection path.')
+  if (t.related.length) add('Possible associations only · '+t.related.join(', '))
   if (t.requires.length) add('Requires '+t.requires.join(', '))
   if (t.requiredCategories.length) add('Required categories · '+t.requiredCategories.map(id=>categories.get(id).name).join(', '))
   if (t.excludes.length) add('Excluded when observed · '+t.excludes.join(', '))

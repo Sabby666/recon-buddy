@@ -4,8 +4,8 @@ export function versionLabel({versions}) {
 }
 
 // Titles can contain personal information. Keep them in the popup only.
-export function report({host,timestamp,partial,gaps,limitations,technologies}) {
-  return {host,timestamp,partial,gaps,limitations,technologies:technologies.map(t => ({
+export function report({host,timestamp,partial,gaps,limitations,technologies,inferred=[]}) {
+  return {host,timestamp,partial,gaps,limitations,inferred,technologies:technologies.map(t => ({
     ...t, versionStatus:versionLabel(t)
   }))}
 }
@@ -20,6 +20,11 @@ export function markdown(scan) {
       ...(t.groups?.length ? ['- Groups — ' + t.groups.join(', ')] : []),
       '- Version — ' + t.versionStatus, '- Confidence — ' + t.confidence,
       '- ' + t.description, ...t.evidence.map(e => '- Evidence — `' + e + '`'))
+  }
+  if (data.inferred.length) {
+    lines.push('', '## Inferred associations', '', 'No direct evidence or version was observed for these suggestions.')
+    for (const {name,from} of data.inferred)
+      lines.push('- ' + name.replaceAll('<','&lt;') + ' — suggested by ' + from.join(', ').replaceAll('<','&lt;'))
   }
   return [...lines, '', '## Limitations', ...data.limitations.map(l => '- ' + l)].join('\n')
 }

@@ -16,8 +16,8 @@ assert.equal(categories.size,109)
 const inventory = [...directory.values()]
 assert.equal(inventory.reduce((n,t)=>n+t.converted+Object.values(t.skipped).reduce((a,b)=>a+b,0),0),15909)
 assert.equal(inventory.reduce((n,t)=>n+t.converted,0),coverage.active+coverage.shared+coverage.excluded)
-assert.ok(coverage.active>=8623)
-assert.ok(coverage.shared>=156)
+assert.equal(coverage.active,9032)
+assert.equal(coverage.shared,162)
 assert.ok(importedNames.size+inventory.filter(t=>t.blocked).length>=5103)
 assert.ok(inventory.filter(t=>t.blocked).every(t=>!importedNames.has(t.name)))
 assert.ok(runtimePaths.length<=5500)
@@ -119,3 +119,31 @@ assert.equal(mergeFingerprints({marker:['input[type="hidden"][name="__VIEWSTATE"
 assert.deepEqual(mergeFingerprints({marker:['input[name="__VIEWSTATE"]']},[]),[])
 assert.equal(mergeFingerprints({marker:['script[data-requiremodule^="oroui/"]']},[])[0].name,'OroCommerce')
 assert.equal(mergeFingerprints({marker:['link[rel~="stylesheet"][href*="catalog/view/theme/rgen-opencart/"]']},[])[0].name,'OpenCart')
+
+const {inferredRelationships} = await import('../extension/fingerprints.js')
+assert.equal(inventory.reduce((sum,t)=>sum+t.related.length,0),1413)
+const wp = {name:'WordPress'}
+const inferred = inferredRelationships([wp,{name:'Drupal'}])
+assert.deepEqual(inferred.find(t=>t.name==='PHP'),{name:'PHP',from:['Drupal','WordPress']})
+assert.ok(!inferredRelationships([wp,{name:'PHP'}]).some(t=>t.name==='PHP'))
+assert.deepEqual(inferredRelationships([]),[])
+for (const product of inventory) {
+  const suggestions = inferredRelationships([product])
+  assert.ok(suggestions.every(t=>!('versions' in t) && !('confidence' in t) && t.name!==product.name))
+}
+const scanWithHints = {...result,technologies:[{...pick('11Sight'),name:wp.name}],inferred}
+assert.deepEqual(report(scanWithHints).inferred,inferred)
+assert.match(markdown(scanWithHints),/Inferred associations[\s\S]+PHP/)
+assert.ok(!('inferred' in snapshot(scanWithHints)))
+assert.equal(report(scanWithHints).technologies.length,1)
+const demo = {generator:['WordPress 6.5.2'],
+  style:['my.example/wp-content/plugins/amp/private.css'],
+  script:['my.example/wp-content/plugins/add-to-any/addtoany.min.js']}
+const converted = mergeFingerprints(demo,match(demo))
+for (const name of ['AMP for WordPress','AddToAny Share Buttons'])
+  assert.ok(converted.find(t=>t.name===name),name)
+assert.doesNotMatch(JSON.stringify(converted),/private|my\.example/)
+const miss = {script:['demo.example/wp-content/plugins/add-to-any/other.js'],
+  style:['demo.example/wp-content/plugins/amp-test/sample.css'],generator:demo.generator}
+assert.ok(!mergeFingerprints(miss,match(miss)).some(t=>['AMP for WordPress','AddToAny Share Buttons'].includes(t.name)))
+console.log('All source links, separate inferences, typed WordPress paths and report isolation passed.')

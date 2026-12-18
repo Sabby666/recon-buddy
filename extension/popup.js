@@ -110,6 +110,17 @@ function filterResults() {
 }
 el('search').oninput = el('category').onchange = el('group').onchange = filterResults
 
+function showInferences(items) {
+  el('inferences')?.remove()
+  if (!items?.length) return
+  const details = document.createElement('details')
+  details.id = 'inferences'
+  details.append(node('summary','Inferred only · '+items.length),
+    node('p','Catalog associations for this scan. No direct page evidence or version. Excluded from the finding count and AI selection.'))
+  for (const {name,from} of items) details.append(node('p',name+' — suggested by '+from.join(', ')))
+  el('tools').prepend(details)
+}
+
 function render() {
   const items = result.technologies
   el('intro').hidden = true
@@ -117,6 +128,7 @@ function render() {
   write('host',result.host)
   write('title',result.title || 'Untitled page')
   write('stamp',(result.partial ? 'Partial' : 'Complete') + ' · ' + new Date(result.timestamp).toLocaleString())
+  showInferences(result.inferred)
   write('limits',result.limitations[0])
   write('reportHint','Reports include all findings, even when filters are active.')
   populateFilters(items)

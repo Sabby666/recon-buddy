@@ -1,4 +1,4 @@
-import {extraMarkers, runtimePaths, mergeFingerprints} from './fingerprints.js'
+import {extraMarkers, runtimePaths, mergeFingerprints, inferredRelationships} from './fingerprints.js'
 import { match } from './catalog.js'
 import { markers, properties } from './signals.js'
 import { hostname } from './settings.js'
@@ -107,7 +107,7 @@ export async function scan(tabId, host) {
   const technologies = mergeFingerprints(page.result,match(page.result),gaps)
   return {
     host, title:page.result.title, timestamp:new Date().toISOString(),
-    partial:gaps.length > 0, gaps, technologies,
+    partial:gaps.length > 0, gaps, technologies, inferred:inferredRelationships(technologies),
     limitations:['Security response headers unavailable with current permissions.',
       'Top document only. Matches are best effort and cannot establish vulnerabilities.']
   }

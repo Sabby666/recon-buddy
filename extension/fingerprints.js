@@ -27,7 +27,8 @@ for (const unit of units) {
     directory.set(source,{
       name:canonical(source),source,file:unit.source,batch:unit.batch,cats,
       categories:ids.map(c=>c.name),groups:[...new Set(ids.flatMap(c=>c.groups.map(g=>groups.get(g))))],
-      requires,requiredCategories,excludes,converted,skipped,active:0,shared:0
+      requires,requiredCategories,excludes,converted,skipped,active:0,shared:0,
+      related:unit.related[source] ?? []
     })
   }
 }
@@ -63,6 +64,29 @@ for (const [key,rules] of index) {
   if (key.startsWith('marker:')) extraMarkers.push(key.slice(7))
   if (key.startsWith('object:') || key.startsWith('numeric:'))
     runtimePaths.push([key.slice(key.indexOf(':')+1),key.startsWith('numeric:')])
+}
+
+// Only direct observations seed this one-hop list. It never feeds resolve().
+const links = new Map()
+for (const t of directory.values()) {
+  if (!t.related.length) continue
+  if (!links.has(t.name)) links.set(t.name,new Set())
+  for (const name of t.related) links.get(t.name).add(name)
+}
+
+export function inferredRelationships(findings) {
+  const direct = new Set(findings.map(t=>t.name))
+  const suggestions = new Map()
+  for (const source of direct) {
+    for (const target of links.get(source) ?? []) {
+      const name = canonical(target)
+      if (direct.has(name) || directory.get(target).excludes.some(n=>direct.has(canonical(n)))) continue
+      if (!suggestions.has(name)) suggestions.set(name,new Set())
+      suggestions.get(name).add(source)
+    }
+  }
+  return [...suggestions].map(([name,sources])=>({name,from:[...sources].sort()}))
+    .sort((a,b)=>a.name.localeCompare(b.name))
 }
 
 // A record can have valid literals yet depend on an unavailable server signal.
@@ -179,6 +203,14 @@ export function mergeFingerprints(signals, core, gaps=[]) {
         for (const rule of candidates(kind+':'+domain)) {
           if (rule.path.endsWith('/') ? path.startsWith(rule.path) : path===rule.path)
             observe(rule,label+' host · '+domain+(rule.path==='/' ? '' : ' · '+rule.path))
+        }
+      }
+      if (kind==='script' || kind==='style') {
+        const wp = path.match(/\/wp-content\/((?:themes|plugins)\/[a-z0-9_-]{3,64})\/(.+)$/)
+        if (wp) for (const rule of candidates(kind+'WP:'+wp[1])) {
+          const tail = rule.path
+          if (!tail || (tail.endsWith('/') ? wp[2].startsWith(tail) : wp[2]===tail))
+            observe(rule,label+' · /wp-content/'+wp[1]+'/'+tail)
         }
       }
       if (kind!=='script') continue
