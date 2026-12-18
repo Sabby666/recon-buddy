@@ -16,7 +16,8 @@ export function markdown(scan) {
     data.partial ? 'Partial scan — ' + data.gaps.join(', ') : 'Complete scan', '', '## Findings']
   if (!data.technologies.length) lines.push('No catalog matches.')
   for (const t of data.technologies) {
-    lines.push('', '### ' + t.name + ' · ' + t.category, '',
+    lines.push('', '### ' + t.name.replaceAll('<','&lt;') + ' · ' + (t.categories ?? [t.category]).join(', '), '',
+      ...(t.groups?.length ? ['- Groups — ' + t.groups.join(', ')] : []),
       '- Version — ' + t.versionStatus, '- Confidence — ' + t.confidence,
       '- ' + t.description, ...t.evidence.map(e => '- Evidence — `' + e + '`'))
   }
@@ -24,8 +25,8 @@ export function markdown(scan) {
 }
 
 export function snapshot({host,timestamp,partial,technologies}) {
-  return {host,timestamp,partial,technologies:technologies.map(({name,versions,evidence}) =>
-    ({name,versions,evidence}))}
+  return {host,timestamp,partial,technologies:technologies.map(({name,versions,evidence,categories,groups}) =>
+    ({name,versions,evidence,...(groups ? {categories,groups} : {})}))}
 }
 
 export function compare(previous,current) {

@@ -61,3 +61,7 @@ pre {font:12px/1.5 monospace;max-height:160px;overflow:auto}
 :focus-visible {outline:2px solid #367453;outline-offset:1px}
 summary:focus-visible {outline-offset:-2px}
 @media (prefers-reduced-motion:reduce) {* {transition:none!important}}
+#filters {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+#filters select {min-width:0;margin:0}
+#filters #search {grid-column:1/-1}
+#filters #group[hidden] + #category {grid-column:1/-1}

@@ -59,6 +59,57 @@ function show(view) {
 for (const button of document.querySelectorAll('nav button'))
   button.onclick = () => show(button.dataset.view)
 
+const categoriesOf = t => t.categories ?? [t.category]
+const groupsOf = t => t.groups ?? []
+
+function populateFilters(items) {
+  el('filters').hidden = items.length === 0
+  el('search').value = ''
+  for (const [id,label,values] of [
+    ['group','All groups',items.flatMap(groupsOf)],
+    ['category','All categories',items.flatMap(categoriesOf)]
+  ]) {
+    const select = el(id)
+    select.replaceChildren(new Option(label,''))
+    for (const value of [...new Set(values)].sort()) select.add(new Option(value,value))
+    select.hidden = !values.length
+  }
+}
+
+function selectedFindings(items) {
+  const query = el('search').value.trim().toLowerCase()
+  const group = el('group').value
+  const category = el('category').value
+  return items.filter(t => (!group || groupsOf(t).includes(group)) &&
+    (!category || categoriesOf(t).includes(category)) && t.name.toLowerCase().includes(query))
+    .sort((a,b)=>a.name.localeCompare(b.name))
+}
+
+function addTaxonomy(row,t) {
+  if (categoriesOf(t).length>1) row.append(node('p','Categories · '+categoriesOf(t).join(', ')))
+  if (groupsOf(t).length) row.append(node('p','Groups · '+groupsOf(t).join(', ')))
+}
+
+function filterResults() {
+  if (!result) return
+  const visible = selectedFindings(result.technologies)
+  write('count',visible.length+' of '+result.technologies.length)
+  const list = el('list')
+  list.replaceChildren()
+  if (!visible.length) list.append(node('p','No matching findings.'))
+  for (const t of visible) {
+    const details = document.createElement('details')
+    const summary = node('summary',t.name+' · '+t.category)
+    summary.append(node('small',t.confidence),node('span',versionLabel(t)))
+    if (t.versions.length > 1) summary.className = 'conflict'
+    details.append(summary,node('p',t.description))
+    addTaxonomy(details,t)
+    for (const e of t.evidence) details.append(node('code',e))
+    list.append(details)
+  }
+}
+el('search').oninput = el('category').onchange = el('group').onchange = filterResults
+
 function render() {
   const items = result.technologies
   el('intro').hidden = true
@@ -66,22 +117,10 @@ function render() {
   write('host',result.host)
   write('title',result.title || 'Untitled page')
   write('stamp',(result.partial ? 'Partial' : 'Complete') + ' · ' + new Date(result.timestamp).toLocaleString())
-  write('count',items.length + ' found')
   write('limits',result.limitations[0])
-  write('reportHint','Includes hostname, time, findings, evidence and limitations.')
-  if (!items.length) el('list').append(node('p','No catalog matches. Try again after the page finishes loading.'))
-  for (const category of new Set(items.map(t=>t.category))) {
-    el('list').append(node('h3',category))
-    for (const t of items.filter(t=>t.category === category)) {
-      const details = document.createElement('details')
-      const summary = node('summary',t.name)
-      summary.append(node('small',t.confidence),node('span',versionLabel(t)))
-      if (t.versions.length > 1) summary.className = 'conflict'
-      details.append(summary,node('p',t.description))
-      for (const e of t.evidence) details.append(node('code',e))
-      el('list').append(details)
-    }
-  }
+  write('reportHint','Reports include all findings, even when filters are active.')
+  populateFilters(items)
+  filterResults()
   if (el('stack')) el('stack').disabled = !items.length
   if (!el('note').value || el('note').value === draft) {
     draft = result.host + ' — ' + (items.map(t => t.name).join(', ') || 'No matches') + ' (unverified)'
@@ -203,6 +242,7 @@ const getAI = () => chrome.runtime.sendMessage({action:'status'}).catch(() => nu
 el('scan').onclick = async () => {
   el('scan').disabled = true
   show('results')
+  el('filters').hidden = true
   result = null
   resetPreview()
   prepareAI()

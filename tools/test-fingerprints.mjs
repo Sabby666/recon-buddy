@@ -52,3 +52,7 @@ const msg = {action:'summary',question:'',provider:'OpenAI',model:'test',
 assert.match(preview(msg),/11Sight/)
 assert.throws(()=>preview({...msg,findings:[{name:'unlisted product',versions:[]}]}))
 console.log('Imported index, aliases, limits, conflicts, privacy, metadata and AI preview passed.')
+assert.match(markdown(result),/Groups — Business tools, Communication, Marketing/)
+assert.match(markdown(result),/CRM, Live chat/)
+assert.doesNotMatch(markdown(result),/<model-viewer>/)
+assert.deepEqual(snapshot(result).technologies.find(t=>t.name==='11Sight').groups,pick('11Sight').groups)
