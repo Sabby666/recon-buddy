@@ -1,21 +1,23 @@
-import {extraMarkers, mergeFingerprints} from './fingerprints.js'
+import {extraMarkers, runtimePaths, mergeFingerprints} from './fingerprints.js'
 import { match } from './catalog.js'
 import { markers, properties } from './signals.js'
 import { hostname } from './settings.js'
 
 // Chrome serializes these functions into separate execution worlds.
 function collect(selectors) {
-  const asset = [], script = [], style = [], tag = []
+  const image = [], frame = [], asset = [], script = [], style = [], tag = []
   let limited = false
   const nodes = document.querySelectorAll('script[src],link[rel~="stylesheet"][href],img[src],iframe[src]')
   for (let i = 0; i < Math.min(nodes.length, 2500); i++) {
     try {
       const url = new URL(nodes[i].src || nodes[i].href)
-      if (!/^https?:$/.test(url.protocol)) continue
+      if (url.username || url.password || !/^https?:$/.test(url.protocol)) continue
       const resource = url.hostname + url.pathname
       if (resource.length > 1024) limited = true
       else {
         asset.push(resource)
+        if (nodes[i].localName === 'img') image.push(resource)
+        if (nodes[i].localName === 'iframe') frame.push(resource)
         if (nodes[i].localName === 'script') script.push(resource)
         if (nodes[i].localName === 'link') style.push(resource)
       }
@@ -37,12 +39,12 @@ function collect(selectors) {
     host: location.hostname.replace(/\.$/,''),
     generator: Array.from({length:Math.min(20,meta.length)}, (_,i) => meta[i].content.trim().slice(0,100)),
     timing: performance.getEntriesByType('navigation')[0]?.serverTiming?.map(t => t.name) || [],
-    asset, script, style, tag
+    image, frame, asset, script, style, tag
   }
 }
 
 // Never call page methods, read accessors, stringify objects or return page objects.
-function globals(fields) {
+function globals(fields,selected) {
   const hits = []
   let partial = false
   for (const [key,path] of fields) {
@@ -61,7 +63,26 @@ function globals(fields) {
       else hits.push(key)
     } catch { partial = true }
   }
-  return {hits,partial}
+  // Presence and numeric version slots only. Do not enumerate window or call accessors.
+  const properties = []
+  for (const [key,numeric] of selected) {
+    if (properties.length>=256) { partial = true; break }
+    try {
+      let value = window
+      for (const part of key.split('.')) {
+        if (value==null || !['object','function'].includes(typeof value)) {
+          value = undefined
+          break
+        }
+        value = Object.getOwnPropertyDescriptor(value,part)?.value
+      }
+      if (numeric) {
+        if (typeof value==='string' && value.length<=19 && /^\d{1,4}(?:\.\d{1,4}){1,3}$/.test(value))
+          properties.push(key+'='+value)
+      } else if (value && ['object','function'].includes(typeof value)) properties.push(key)
+    } catch { partial = true }
+  }
+  return {hits,partial,properties}
 }
 
 export async function scan(tabId, host) {
@@ -70,12 +91,17 @@ export async function scan(tabId, host) {
   const gaps = page.result.limited ? ['Page sampling limit reached'] : []
   try {
     const [main] = await chrome.scripting.executeScript({
-      target:{tabId,documentIds:[page.documentId]}, world:'MAIN', func:globals, args:[Object.entries(properties)]
+      target:{tabId,documentIds:[page.documentId]}, world:'MAIN', func:globals, args:[Object.entries(properties),runtimePaths.slice(0,5500)]
     })
     const {hits,partial} = main.result
     if (!Array.isArray(hits) || hits.length > Object.keys(properties).length ||
         !hits.every(x => typeof x === 'string' && x.length <= 64)) throw Error()
     page.result.global = hits
+    const extra = main.result.properties ?? []
+    if (!Array.isArray(extra) || extra.length>256 ||
+        !extra.every(x=>typeof x==='string' && x.length<=110)) throw Error()
+    page.result.properties = extra
+    if (runtimePaths.length>5500) gaps.push('Property check limit reached')
     if (partial) gaps.push('Some window properties unavailable')
   } catch { gaps.push("Window properties unavailable") }
   const technologies = mergeFingerprints(page.result,match(page.result),gaps)

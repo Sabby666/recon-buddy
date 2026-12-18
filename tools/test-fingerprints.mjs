@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import units from '../extension/fingerprint-index.js'
-import {coverage,extraMarkers,mergeFingerprints,importedNames} from '../extension/fingerprints.js'
+import {directory,groups,categories,runtimePaths,resolve,coverage,extraMarkers,mergeFingerprints,importedNames} from '../extension/fingerprints.js'
 import {match} from '../extension/catalog.js'
 import {preview} from '../extension/assistant.js'
 import {markdown,report,snapshot} from '../extension/reports.js'
@@ -10,9 +10,22 @@ assert.equal(units.length,161)
 assert.equal(batches.length,35)
 assert.equal(batches.reduce((sum,b)=>sum+b.records,0),7728)
 assert.equal(batches.reduce((sum,b)=>sum+b.rules,0),15909)
-assert.equal(batches.reduce((sum,b)=>sum+b.kept,0),coverage.active+coverage.excluded)
-assert.equal(coverage.active,1980)
-assert.equal(importedNames.size,1915)
+assert.equal(directory.size,7728)
+assert.equal(groups.size,17)
+assert.equal(categories.size,109)
+const inventory = [...directory.values()]
+assert.equal(inventory.reduce((n,t)=>n+t.converted+Object.values(t.skipped).reduce((a,b)=>a+b,0),0),15909)
+assert.equal(inventory.reduce((n,t)=>n+t.converted,0),coverage.active+coverage.shared+coverage.excluded)
+assert.equal(coverage.active,8619)
+assert.equal(coverage.shared,156)
+assert.equal(importedNames.size,5099)
+assert.ok(runtimePaths.length<=5500)
+for (const t of inventory) {
+  assert.ok(t.categories.length && t.categories.every(Boolean))
+  assert.ok(t.groups.length && t.groups.every(Boolean))
+  assert.ok(t.requires.concat(t.excludes).every(n=>directory.has(n)))
+  assert.ok(t.active+t.shared<=t.converted)
+}
 assert.ok(extraMarkers.length<=64)
 for (const unit of units) {
   assert.match(unit.sha256,/^[a-f0-9]{64}$/)
@@ -56,3 +69,42 @@ assert.match(markdown(result),/Groups — Business tools, Communication, Marketi
 assert.match(markdown(result),/CRM, Live chat/)
 assert.doesNotMatch(markdown(result),/<model-viewer>/)
 assert.deepEqual(snapshot(result).technologies.find(t=>t.name==='11Sight').groups,pick('11Sight').groups)
+
+const product = (name,requires=[],excludes=[],shared=false) => ({
+  rule:{product:{name,requires,excludes,cats:[1],requiredCategories:[]},shared}
+})
+const one=product('One'), two=product('Two',['One'])
+assert.deepEqual(resolve([two,one],[]),[one,two])
+assert.deepEqual(resolve([product('One',['Two']),two],[]),[])
+assert.deepEqual(resolve([product('Two',[],['One']),one],[]),[one])
+assert.deepEqual(resolve([product('One',[],[],true)],[]),[])
+const gated = product('Gated')
+gated.rule.product.requiredCategories=[1]
+assert.deepEqual(resolve([gated],[]),[])
+assert.deepEqual(resolve([gated,one],[]),[one,gated])
+const plugin = 'store.example/wp-content/plugins/akismet/private.min.js'
+assert.deepEqual(mergeFingerprints({script:[plugin]},[]),[])
+const active = mergeFingerprints({script:[plugin,'cdn.33across.com/foo'],generator:['WordPress 6.5.1'],
+  properties:['AFRAME.version=1.2.3','AFRAME.version=2.1.0','AFRAME.version=private','elevensight']},[])
+assert.ok(active.some(t=>t.name==='Akismet'))
+assert.ok(active.some(t=>t.name==='33Across'))
+assert.deepEqual(active.find(t=>t.name==='A-Frame').versions,['1.2.3','2.1.0'])
+assert.doesNotMatch(JSON.stringify(active),/private|store\.example/)
+assert.deepEqual(mergeFingerprints({script:['fake33across.com/test','x.33across.com.test/a'],
+  properties:['AFRAME.version=private','elevensight=','elevensight.apiKey']},[]),[])
+
+const {runInNewContext} = await import('node:vm')
+let called = 0
+const windowStub = {AFRAME:{version:'1.2.3'},get elevensight(){called++;return {}}}
+const getURL = path=>'chrome-extension://sample/'+path
+globalThis.chrome = {runtime:{getURL},scripting:{executeScript:async({func,args,world})=>{
+  if (!world) return [{documentId:'1',result:{title:'Test',host:'example.test'}}]
+  const result = runInNewContext('('+func.toString()+')(...args)',{window:windowStub,args})
+  return [{result:structuredClone(result)}]
+}}}
+const {scan} = await import('../extension/scan.js')
+const scanned = await scan(1,'example.test')
+assert.equal(called,0)
+assert.deepEqual(scanned.technologies.find(t=>t.name==='A-Frame').versions,['1.2.3'])
+assert.ok(!scanned.technologies.some(t=>t.name==='11Sight'))
+console.log('Directory, direct prerequisites, exclusions, property isolation and conflicts passed.')
