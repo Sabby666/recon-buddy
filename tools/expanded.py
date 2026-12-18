@@ -43,6 +43,8 @@ def extra(field, key, raw):
         if (len(key) > 88 or len(parts) > 3 or PRIVATE.search(key)
                 or parts[0].lower() in GENERIC or not all(IDENT.fullmatch(p) for p in parts)):
             return None
+        if key == "Modernizr._version" and version and pattern == "^(.+)$":
+            return "numeric", key, "", True, None
         if version and len(parts) > 1 and parts[-1].lower() in ("version", "__version__"):
             if pattern.removeprefix("^").removesuffix("$") in (*CAPTURES, "(.+)"):
                 return "numeric", key, "", True, confidence
@@ -68,6 +70,9 @@ def extra(field, key, raw):
             if re.fullmatch(r"[a-zA-Z][\w-]{5,48}(?:\.min)?\.js", literal, re.ASCII):
                 return "file", literal, "", False, confidence
     if field == "dom" and not tags:
+        # Match only the presence of a Web Forms marker. Never read form values.
+        if pattern == "input[name*='__VIEWSTATE']":
+            return "marker", 'input[type="hidden"][name="__VIEWSTATE"]', "", False, None
         # A single supported branch is sufficient for a source OR selector.
         for branch in pattern.split(",")[:6]:
             node = RESOURCE.fullmatch(branch.strip())
