@@ -1,34 +1,50 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Recon Buddy</title><link rel="stylesheet" href="style.css"></head>
 <body class="popup">
-<header><img src="icon.png" width="28" alt="">Recon Buddy<button id="settings">Settings</button></header>
+<header><img src="logo.svg" width="28" alt="">Recon Buddy<button id="settings">Settings</button></header>
 <main>
-<div id="intro">
+<div class="target"><div id="intro">
 <div class="eyebrow">Local inspection</div>
 <h1>What powers this page?</h1>
-<p>Inspect the current tab without sending requests. Only scan sites you own or have permission to assess.</p>
+<p>Scan only sites you own or have permission to assess. No extra requests are made.</p>
 </div>
 <div id="overview" hidden>
 <div id="stamp" class="eyebrow"></div>
 <h1 id="host"></h1><p id="title" dir="auto"></p>
 </div>
-<button class="primary" id="scan">Scan current tab</button>
+<button class="primary" id="scan">Scan current tab</button></div>
 <p id="status" role="status"></p>
 <nav aria-label="Views">
 <button data-view="results" aria-pressed="true">Findings</button>
+<button data-view="company" aria-pressed="false">Company</button>
 <button data-view="reports" aria-pressed="false">Reports</button>
 <button data-view="assistant" aria-pressed="false">Assistant</button>
 </nav>
 <section id="results">
-<h2>Technologies <small id="count">Awaiting scan</small></h2>
+<h2>Technologies <small id="count" role="status">Awaiting scan</small></h2>
 <div id="filters" hidden>
-<input id="search" type="search" aria-label="Search by name" placeholder="Find a technology" maxlength="80">
+<input id="search" aria-label="Search technologies" type="search" placeholder="Search technologies" autocomplete="off" maxlength="80">
 <select id="group" aria-label="Filter by group"></select>
-<select id="category" aria-label="Technology category"></select>
+<select id="category" aria-label="Filter by category"></select>
 </div>
-<div id="list"><p>Expand a finding after scanning to review the version, confidence and evidence.</p></div>
+<div id="list"><p>Results appear here. Expand a match to review its evidence, confidence and version clues.</p></div>
 <div id="tools" hidden>
-<p id="limits"></p><div id="links" class="row"></div>
+<div id="links" class="row"></div><p id="limits"></p>
+</div>
+</section>
+<section id="company" hidden>
+<h2>Company <small id="companyCount">Local only</small></h2>
+<p id="companyStatus" role="status">Scan the current tab to review public business details.</p>
+<div id="companyData" hidden>
+<div id="contacts" tabindex="0" aria-label="Organization details and page sources"></div>
+<fieldset id="redact"><legend>Include in company copy</legend>
+<label><input type="checkbox" value="Email">Email</label>
+<label><input type="checkbox" value="Phone">Phone</label>
+<label><input type="checkbox" value="Address">Address</label>
+<label><input type="checkbox" value="Social">Social</label></fieldset>
+<div class="row"><button id="copyCompany">Copy text</button><button id="exportCompany">Copy JSON</button>
+<button id="companyAI">Choose fields for AI</button></div>
+<p id="copiedCompany" role="status"></p>
 </div>
 </section>
 <section id="reports" hidden>
@@ -49,17 +65,17 @@
 <h2>Assistant <small id="ai">AI off</small></h2>
 <p id="hint">Add a session key in Settings. Notes work offline.</p>
 <fieldset id="composer" hidden>
-<legend>Choose findings</legend><div id="choices"></div>
 <label>Task<select id="task"></select></label>
+<div id="choose">Choose findings</div><div id="choices" role="group" aria-labelledby="choose"></div>
 <label id="ask" hidden>Question · omit private data<input id="question" maxlength="300" autocomplete="off"></label>
-<label><input type="checkbox" id="versions">Include observed version numbers</label>
+<label id="versionChoice"><input type="checkbox" id="versions">Include observed version numbers</label>
 <button id="review">Preview request</button>
 <div id="confirmation" hidden>
 <p id="destination"></p><pre id="preview" tabindex="0"></pre>
-<button id="send" class="primary">Confirm and send</button></div>
+<button id="cancel">Cancel</button> <button id="send" class="primary">Confirm and send</button></div>
 </fieldset>
 <p role="status" id="feedback"></p>
-<label for="note">Editable note</label>
+<label for="note" id="noteLabel">Editable note</label>
 <textarea id="note" rows="4" placeholder="Write a note or scan to draft one…"></textarea>
 <button id="copyNote">Copy note</button>
 </section>

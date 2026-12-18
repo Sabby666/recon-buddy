@@ -1,142 +1,205 @@
-# Recon Buddy
+<p align="center">
+  <img src="docs/images/logo.svg" width="76" height="76" alt="Recon Buddy logo, a mint robot inside a scan frame">
+</p>
 
-**On-demand technology profiling for Chrome and Chromium.** Check the evidence behind a match, compare it with an earlier visit and copy a report. The core extension runs locally without an account, API key, backend or build step.
+<h1 align="center">Recon Buddy</h1>
 
-[Install](#installation) · [Privacy](#permissions-and-privacy) · [AI setup](#optional-ai) · [Contribute](#development) · [MIT](LICENSE)
+<p align="center">
+  <strong>See what powers a page, inspect the evidence, and track what changes.</strong><br>
+  Chrome / Chromium 112+ &nbsp; · &nbsp; Firefox Desktop 153+ &nbsp; · &nbsp; Manifest V3
+</p>
 
-![UI illustration showing local evidence, a snapshot comparison and an optional request preview](docs/images/overview.svg)
+<p align="center">
+  <a href="#quick-start">Install</a> · <a href="#how-detection-works">Detection</a> · <a href="#privacy-and-permissions">Privacy</a> · <a href="#optional-ai">AI setup</a> · <a href="#troubleshooting">Help</a> · <a href="#development">Contribute</a>
+</p>
 
-*UI illustration with sample data. This is a diagram of the workflow.*
+Recon Buddy is a browser extension for developers, site owners, and authorized reviewers. Click **Scan current tab** to identify technologies and public business details on the loaded page. Review the clues, copy a report, or compare it with a previous visit. **Local scans need no account, backend, or API key.**
 
-## Imported fingerprints
+Use Recon Buddy only on sites you own or have permission to assess.
 
-Filter matched technologies by name, category or group. Reports keep all findings. The assistant accepts up to 50 explicitly selected findings per preview.
+## Preview
 
-| Source | Conversion | Active imported coverage |
-| --- | --- | --- |
-| 27 files, 7,728 records, 15,909 conditions | 9,202 converted, 6,707 skipped | 9,032 individual clues, 162 shared clues, 8 disabled clues |
+![UI illustration of a WordPress generator match, a company name and email with sources, a version change between snapshots, and an optional AI confirmation](docs/images/overview.svg)
 
-The [migration ledger](docs/fingerprint-ledger.md) lists every data commit, file and count. The [workflow](docs/fingerprint-import.md) covers the 17 groups, 109 categories, source hashes, licensing, tests and incremental updates. The owner authorized integration of their original data. The source directory had no separate license notice. Confirm redistribution terms before publishing.
-
-Open **Settings → Technology directory** to browse all 7,728 records by name, group, category or coverage. Expand an entry for its source batch, prerequisites and reasons for excluded conditions. The directory includes records with no usable page clue. Scans show observed matches only.
-
-**Inferred only** shows possible relationships from the 1,413 source links. For example, a WordPress marker may suggest PHP. That association cannot establish the server language, database or version. JSON and Markdown keep suggestions separate from findings. Suggestions never satisfy prerequisites, trigger another suggestion, enter the AI selection or affect snapshots and counts.
-
-The index has candidate paths for 5,326 distinct imported names after aliases and prerequisite checks. This is an upper bound. Searchable records, candidate names and confirmed observations are different counts. The matcher checks parsed resource hosts and paths, generator values, fixed DOM markers and allowlisted JavaScript data properties. It never enumerates window keys. Only presence and explicit numeric versions leave the property check. Shared clues require independent support. Dependencies can restrict a match but never create one.
-
-The extension cannot verify products that require private server information, cookies, DNS, response inspection or probes. It never loads external catalog data, evaluates source regexes or treats a detection as a vulnerability. See the [expanded migration ledger](docs/fingerprint-ledger.md#complete-directory) for every batch.
-
-## Installation
-
-1. Download and extract this repository, or clone it. Use Chrome or Chromium 112+.
-2. Open `chrome://extensions`, enable **Developer mode** and choose **Load unpacked**.
-3. Select **recon-buddy/**, the folder containing the root `manifest.json`. The smaller **extension/** folder is independently loadable too. Install only one copy.
-4. Open an HTTP or HTTPS page you own or have permission to assess. Click the extension icon, then **Scan current tab**.
-
-After updating files, click **Reload** on the extension card. Reloading clears the session key.
-
-## Using the popup
+*UI illustration with sample data. Real browser screenshots and a recorded demo are still needed.*
+<!-- Capture the popup, expanded evidence, Company, Reports and AI settings on an authorized fixture. Keep real keys and personal details out of docs/images/. -->
 
 | View | What you can do |
 | --- | --- |
-| **Findings** | Check the hostname, page title, local scan time and collection status. Expand a technology to see what it does and which markers matched. |
-| **Reports** | Copy JSON or Markdown with the hostname, UTC time, partial status, findings, version clues, evidence, confidence and limitations. |
-| **Assistant** | Edit and copy a local note, or select findings for an optional AI draft. Copy your note before closing the popup. |
-| **Settings** | Configure copy shortcuts and external lookups, manage the session key or clear saved history. |
+| **Findings** | Search matches, filter by group or category, and expand a technology to see its evidence, confidence, and version clues. |
+| **Company** | Check where each business detail came from and choose which contact fields to copy. |
+| **Reports** | Copy all findings as JSON or Markdown, save a local snapshot, and compare visits to the same hostname. |
+| **Assistant** | Edit a note offline or preview selected observations before asking a provider for a draft. |
 
-**Local history** is manual. Choose **Save snapshot** to retain the hostname, timestamp, partial flag and normalized finding names, versions and evidence on this device. The latest 20 snapshots across all hosts are kept in extension local storage. After a later scan choose a previous snapshot of the same hostname in Reports. Compare additions, removals and changes to versions or evidence. Different pages on the same host can have different stacks. A missing match on a partial scan may reflect missing data. **Settings → Clear history** deletes all snapshots.
+## Quick start
 
-Page titles appear only in the overview. Snapshots and reports omit titles, raw HTML, full resource URLs, credentials and notes. Copied text can remain in system clipboard history.
+### Chrome or Chromium
+
+1. Download and extract the repository or clone it locally. No build is required.
+2. Open `chrome://extensions` and enable **Developer mode**.
+3. Click **Load unpacked**. Choose the repository root or its [extension/](extension/) directory. Both contain a Chrome manifest. Load only one copy.
+
+If you built `dist/recon-buddy-chrome.zip`, extract it and choose the folder containing `manifest.json`.
+
+### Firefox Desktop
+
+1. From the repository root, run `npm run package` with [the development tools](#development) installed.
+2. Open `about:debugging#/runtime/this-firefox` and choose **Load Temporary Add-on**.
+3. Select **`dist/firefox/manifest.json`**. Repeat after restarting Firefox.
+
+The [packager](tools/package.py) gives Firefox a module background script and Chrome a module service worker. Both load the same JavaScript. The local ZIPs are unsigned. Use [temporary installation](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) for Firefox development. Regular Firefox distribution requires [signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
+
+### Try a first scan
+
+Open an authorized HTTP or HTTPS page, wait for it to render, then open Recon Buddy from the browser toolbar. Click **Scan current tab** and expand a finding. To track a deployment, choose **Reports → Save snapshot**, revisit the page after deployment, scan again, and select the earlier snapshot.
+
+Open **Settings** in the popup to configure shortcuts, manage history, connect AI, or browse the **Technology directory**.
 
 ## How detection works
 
-The [hand-written catalog](extension/catalog.js) covers 54 technologies across CMSs, site generators, commerce, payments, frameworks, libraries, analytics, CDNs and hosting. It is intentionally smaller than Wappalyzer’s maintained database. High and Medium describe local rule specificity. They are not probabilities. Multiple weak matches do not add up to High. A matching resource can be unused, a global can be spoofed and a CDN can serve just one file.
+The [scanner](extension/scan.js) samples the top document on demand. It matches those signals against bundled rules without loading linked files, following links, or entering frames.
 
-| Example signal | Reported result |
+| Signal | What it can tell you |
 | --- | --- |
-| Generator metadata containing `WordPress 6.5.2` | WordPress with observed version 6.5.2 |
-| `[ng-version]=17.1.0` | Angular with observed version 17.1.0 |
-| Both `/jquery-3.7.1.min.js` and `/jquery@3.6.0/` | Both numbers marked as conflicting |
-| A runtime `jQuery.fn.jquery` value of `3.7.1` and a 3.6.0 script | Both explicit clues are shown as a conflict |
-| Leaflet script and CSS loaded from cdnjs at 1.9.4 | One version, two labeled evidence entries |
-| A script from `js.stripe.com/v3/` | Stripe.js with no observed release number |
-| `/wp-content/` alone | WordPress with “Version not detected.” |
+| Generator tags and DOM markers | A WordPress generator string can carry a version. An Angular attribute or styled-components style tag can identify a framework. |
+| Script, stylesheet, image, and frame references | Hosts and paths can identify a library, payment widget, analytics loader, or CDN. A reference alone cannot prove that code ran. |
+| Selected JavaScript properties | Fixed paths can expose a library or its numeric version. The scanner skips getters and never enumerates the page's global keys. |
+| Hostname and navigation timing | A hosting suffix or Server-Timing name can supply a clue. HTTP/3 requires the top navigation to report `h3`. |
 
-Only dotted numeric versions with two to four components of up to four digits each are retained. JSON findings include `versionEvidence` pairs linking each version to its labeled clue. The popup and Markdown report show the version in the matched fragment. Repeated identical clues collapse. Distinct versions stay visible even when one is more specific. A global name alone has medium confidence. The scanner checks a fixed list of own data properties and skips accessor values. Framework bundles can hide these properties. Script and stylesheet rules use the corresponding elements, while general resource rules also consider images and iframe URLs. Release guesses, cache parameters and arbitrary build hashes are ignored. Evidence refers to page markers and assets. It cannot establish a deployed server version or a vulnerability.
+**Read the evidence first.** High and Medium describe rule specificity. A numeric “rule confidence” comes from the source data. Neither is a probability. Repeated weak clues do not raise confidence.
 
-The top document is sampled once, including up to 2,500 resource references, 20 generator tags and 20 Angular markers. Resource hosts and paths over 1,024 characters are skipped. The popup flags sample limits or unavailable global checks. It does not enter iframes, crawl, reload or fetch linked files. Some CDN hints come from exposed navigation Server-Timing metrics. **Security response headers and general server headers are unavailable** in this workflow. Complete means the configured collection steps finished.
-
-## Detection provenance
-
-### ProjectDiscovery review and independent cdnjs rules
-
-[Wappalyzergo](https://github.com/projectdiscovery/wappalyzergo) was reviewed on `main`. The newest commit visible in the available [history](https://github.com/projectdiscovery/wappalyzergo/commits/main/) was [50c00c4a9dbea2a9145097714691d3c5b253177d](https://github.com/projectdiscovery/wappalyzergo/commit/50c00c4a9dbea2a9145097714691d3c5b253177d). Live HEAD could not be independently verified. No files from this revision are bundled.
-
-| Material reviewed | License and use |
+| Example observation | How to read the result |
 | --- | --- |
-| [fingerprints.go](https://github.com/projectdiscovery/wappalyzergo/blob/main/fingerprints.go), [patterns.go](https://github.com/projectdiscovery/wappalyzergo/blob/main/patterns.go), [versions.go](https://github.com/projectdiscovery/wappalyzergo/blob/main/versions.go) and [version tests](https://github.com/projectdiscovery/wappalyzergo/blob/main/versions_test.go) | [MIT](https://github.com/projectdiscovery/wappalyzergo/blob/main/LICENSE.md), Copyright (c) 2021 ProjectDiscovery, Inc. Reviewed signal grouping, capture-based version extraction, confidence annotations and version selection. No Go implementation or tests were ported. |
-| [fingerprints_data.json](https://github.com/projectdiscovery/wappalyzergo/blob/main/fingerprints_data.json) | The [README](https://github.com/projectdiscovery/wappalyzergo#readme) credits two data sources. The combined file did not establish a separate permissive grant for individual records. No fingerprints, confidence numbers or implications were imported. |
-| enthec/webappanalyzer, [sample technology file](https://github.com/enthec/webappanalyzer/blob/main/src/technologies/l.json) | [GPLv3](https://github.com/enthec/webappanalyzer/blob/main/LICENSE). No separate permissive data notice found in the reviewed material. |
-| HTTPArchive/wappalyzer, [sample technology file](https://github.com/HTTPArchive/wappalyzer/blob/main/src/technologies/l.json) | [GPLv3](https://github.com/HTTPArchive/wappalyzer/blob/main/LICENSE). No separate permissive data notice found in the reviewed material. |
+| Generator says `WordPress 6.5.2` | The page explicitly names a version. |
+| Only a `/wp-content/` resource | WordPress · **Version not detected.** |
+| Two clues both say `1.9.4` | One version, with the supporting evidence retained. |
+| jQuery script says `3.6.0`, runtime says `3.7.1` | Both appear under **Conflicting versions**. JSON pairs each version with its source in `versionEvidence`. |
 
-Recon Buddy remains MIT-licensed. Script sources map to script URLs, generator metadata to generator tags, and DOM and JS clues to fixed selectors and properties. Stylesheet rules check link paths only. There is no raw body or inline code matching, cookie access, general header collection, automated DNS lookup, port scan, implied technology expansion or remote rule update.
+Only explicit dotted numeric clues qualify. Hashes, cache parameters, and current release numbers do not supply missing versions. **Inferred only** lists associations separately. A WordPress match might suggest PHP, but it cannot establish the server language or version. Suggestions stay separate in reports and never enter counts, snapshots, AI selections, or further inference.
 
-The independent `cdnFiles` helper in [catalog.js](extension/catalog.js) accepts literal package and file names. It compiles anchored script or stylesheet rules for `cdnjs.cloudflare.com/ajax/libs/<package>/<version>/<file>`. It rejects malformed entries and accepts no regex input. Only the reviewed path fragment and version are kept as evidence. Mirrors, renamed files, version aliases and prereleases do not match this rule format.
+<details>
+<summary><strong>Catalog coverage and sampling limits</strong></summary>
 
-The following public package listings document the filenames used to write these local rules. No library code or upstream fingerprint definitions were included.
+The [evidence index](docs/catalog.md) documents 135 hand-written detections. The imported directory contains **7,728 records** in **109 categories** and **17 groups**. Search Settings by name or filter by coverage to inspect prerequisites, source batches, and exclusions. Directory entries include products with no usable page clue.
 
-- New detections — [Leaflet](https://cdnjs.com/libraries/leaflet), [Quill](https://cdnjs.com/libraries/quill), [Highlight.js](https://cdnjs.com/libraries/highlight.js), [Animate.css](https://cdnjs.com/libraries/animate.css), [Font Awesome](https://cdnjs.com/libraries/font-awesome), [GSAP](https://cdnjs.com/libraries/gsap), [SweetAlert2](https://cdnjs.com/libraries/sweetalert2) and [Three.js](https://cdnjs.com/libraries/three.js).
-- Additional version clues — [jQuery](https://cdnjs.com/libraries/jquery), [Vue](https://cdnjs.com/libraries/vue) and [Bootstrap](https://cdnjs.com/libraries/twitter-bootstrap).
+| Source | Conversion | Result |
+| --- | --- | --- |
+| 27 files · 15,909 conditions | 9,202 converted · 6,707 skipped | 9,032 individual clues · 162 shared · 8 disabled |
 
-### Earlier reference
+Shared clues require independent support. Prerequisites constrain direct matches. After aliases and prerequisite checks, 5,327 distinct imported names have candidate paths. This is an upper bound. Hand-written rules overlap with the directory, so the counts cannot be added together.
 
-The reference reviewed was [tomnomnom/wappalyzer](https://github.com/tomnomnom/wappalyzer), shown by GitHub as a fork of EugenT/Wappalyzer. The review used the visible `master` branch. An exact HEAD hash could not be verified. The [npm driver](https://github.com/tomnomnom/wappalyzer/blob/master/src/drivers/npm/package.json) identifies Wappalyzer as the author and reports 6.10.62 for that package. This version does not identify a Git revision.
+The scanner samples up to 2,500 resource references, 20 generator tags, 20 elements per versioned selector, and 32 navigation timing names. Resource hosts plus paths over 1,024 characters are skipped. Evidence omits full resource URLs, query strings, and measurement IDs. See the [migration ledger](docs/fingerprint-ledger.md) for per-file counts.
 
-The repository [LICENSE](https://github.com/tomnomnom/wappalyzer/blob/master/LICENSE) and [contribution guide](https://github.com/tomnomnom/wappalyzer/blob/master/CONTRIBUTING.md) specify GPLv3. No separate permissive grant for the fingerprint data was evident in the material reviewed. To keep this extension MIT-licensed, **no upstream code, rules, descriptions, data or artwork were copied, converted or ported**. There are no adapted upstream files or imported copyright notices. All detection rules ship locally.
+</details>
 
-| Reference reviewed | Independent Recon Buddy implementation |
+A complete scan means the configured checks finished. Bundles can hide libraries and pages can misstate versions. The extension does not intercept requests, inspect general response headers or cookies, probe DNS, or scan ports. A CDN asset cannot identify the origin server. Coverage is best-effort, differs from Wappalyzer, and cannot establish vulnerabilities.
+
+## Company details
+
+**Company** shows what the page claims. Details may be incomplete, stale, or inaccurate. A site name may be a brand, and one page can describe several organizations.
+
+The [extractor](extension/company.js) checks selected Organization and LocalBusiness markup, Open Graph metadata, visible contact sections, email and phone links, same-origin contact links, and recognized social profile links. Addresses require business markup. Each field carries a source label such as **JSON-LD Organization** or **mailto link**. No profile or contact page is fetched.
+
+**Copy text** and **Copy JSON** exclude email, phone, address, and social fields by default. Check the groups you want and review free text before sharing. These choices are independent of AI selection. Company fields stay out of technology reports and snapshots.
+
+## Privacy and permissions
+
+| Your action | Where the data goes |
 | --- | --- |
-| [Specification](https://github.com/tomnomnom/wappalyzer#specification) and [technology JSON example](https://github.com/tomnomnom/wappalyzer/blob/master/src/technologies/a.json) | Local rules distinguish DOM markers, generator values, scripts, stylesheets, resource paths and fixed global properties. |
-| [Matcher](https://github.com/tomnomnom/wappalyzer/blob/master/src/wappalyzer.js) | Accumulate direct evidence, deduplicate numeric clues and retain conflicts. No implied dependencies, raw HTML searches, cookies, DNS checks or probes. |
-| [Validation scripts](https://github.com/tomnomnom/wappalyzer/blob/master/package.json) | Upstream declares lint, schema validation and a custom validator. This project uses its own offline Node fixtures. |
+| Scan, filter, or preview | The extension processes the page locally. Page titles stay in the popup. Preview and cancellation make no provider request. |
+| Copy | The system clipboard receives the selected output. Technology reports include the hostname, time, scan status, all findings, separate inferences, and limitations. Clipboard managers may retain copies. |
+| Save snapshot | Local history keeps the latest 20 snapshots across all hosts, including hostname, timestamp, partial status, and direct findings. **Settings → Clear history** removes them. |
+| Open DNS or Certificates | A new tab shares the hostname with the displayed service, `dns.google` or `crt.sh`. Disable these shortcuts in Settings. |
+| Save a new key or list models | The selected provider receives authentication and a model-list request. No page or contact data is included. |
+| Confirm a technology task | The provider receives the model, instructions, selected technology names, optional observed versions, and any follow-up question you enter. |
+| Confirm a company task | The provider receives the model, instructions, and selected field labels and values. Selecting a website or social profile shares its URL. Source annotations stay local. |
 
-## Permissions and privacy
+Generation requests include authentication. Recon Buddy does not automatically attach the scan hostname, page URL, title, HTML, browsing history, or earlier replies. Review selected fields and questions for sensitive information. Providers can see your IP address, charge for requests, and retain data under their own policies.
 
-| Permission | Use |
+### Browser permissions
+
+| Permission | Why it is requested |
 | --- | --- |
-| [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) | Temporary access to the tab after you invoke the extension. Collection waits for Scan. |
-| `scripting` | Read DOM clues in an isolated world and check fixed global names and numeric versions in the same document’s page world. Neither function receives options or secrets. |
-| `storage` | Local preferences and manually saved snapshots, plus a separate session credential. |
-| Optional HTTPS access to `api.openai.com` or `api.groq.com` | Requested for the selected provider when saving its key. No blanket site permission. |
+| `activeTab` | Temporary access to the tab where you invoke the extension. |
+| `scripting` | Read page markers, selected runtime properties, and business details after you click Scan. Page scripts receive no key or settings. |
+| `storage` | Save preferences and optional snapshots locally. Keep the credential in separate session storage. No browser sync or telemetry. |
+| Optional HTTPS hosts | Both manifests list the five API hosts below and `https://*/*` for custom endpoints. Saving a key requests only the selected HTTPS host. No always-on host grant is required. |
+| Firefox optional data consent | `authenticationInfo` and `websiteContent` for AI, `personallyIdentifyingInfo` for company tasks, and `browsingActivity` for selected company links or external lookups. |
 
-No telemetry, remote scripts or background traffic collection. **Copy host** and **Copy stack** use the clipboard. External shortcut buttons show their destination. Clicking one opens a new tab and shares the hostname with **dns.google** or **crt.sh**. Avoid sharing private hostnames. You can turn these buttons off in Settings.
+Denying optional access leaves local scanning available. Browser grants can persist after a key is cleared. Revoke them in the browser's extension settings.
 
 ## Optional AI
 
-1. In **Settings** choose OpenAI or Groq. Verify the fixed HTTPS endpoint and enter a Chat Completions model ID available to your account. Suggested IDs can change.
-2. Enter your own key and save. Grant the selected provider permission. Saving makes no test request.
-3. Reopen the popup, scan, open **Assistant** and select findings. Choose a summary, stack explanation, manual review ideas, version explanation, Markdown draft or follow-up question.
-4. Review the version checkbox. The version task preselects it. Keep private information out of questions. Choose **Preview request**, inspect the destination and text, then **Confirm and send**. Editing inputs cancels the preview.
+1. In **Settings**, choose a provider and check the displayed model-list and generation endpoints. Enter a session key, click **Save & list models**, and grant access. **Save settings** also starts discovery when you enter a new key.
+2. Search **Model ID** or type an ID manually. Save and reopen the popup. Discovery reads the first response page, up to 1,000 entries. Some account-visible models cannot generate text with the selected API.
+3. Scan, then open **Assistant** to select up to 50 findings, or **Company → Choose fields for AI** to select individual values. Findings and company fields start unchecked. **Explain version clues** turns on version sharing for the findings you select.
+4. Click **Preview request** to inspect the provider, host, model, exact URL, and JSON body. Authentication headers stay hidden. Choose **Cancel** or **Confirm and send** for one request.
 
-The service worker sends the displayed names, optional version numbers, task and any typed question with fixed safety instructions, the model ID and bearer authentication. No hostname, title, history, URLs, raw page data, evidence strings, previous replies or notes are attached. Questions are fresh requests. The provider sees network metadata such as your IP. Its retention policy and charges apply. A successful response replaces the editable note. Verify AI output independently. No suggested checks run automatically.
+Use the assistant to explain the stack, review version clues, suggest manual checks, draft Markdown, or answer a follow-up. Company tasks summarize selected details, suggest a category, draft a contact card, or highlight gaps. The extension fills company drafts with selected values locally. AI has no browsing tools. **Review every draft.** A reply replaces the editable note, so copy anything you want to keep before sending or closing the popup.
 
-The key stays in [Chrome session storage](https://developer.chrome.com/docs/extensions/reference/api/storage#property-session), in browser memory accessible to trusted extension contexts. It is cleared by browser restart, extension reload, disable or update. **Settings → Clear API key** removes it immediately. This does not revoke a provider key, cancel in-flight requests or remove browser host grants. Manage grants in Chrome. Local debugging, compromised extension code or a compromised device can expose secrets. Use a limited key.
+<details>
+<summary><strong>Provider hosts, APIs, and custom endpoint setup</strong></summary>
+
+| Provider | Host | API and authentication |
+| --- | --- | --- |
+| OpenAI | `api.openai.com` | [Models](https://developers.openai.com/api/reference/resources/models/methods/list) and [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create), bearer key |
+| Google Gemini | `generativelanguage.googleapis.com` | [Models](https://ai.google.dev/api/models) with generateContent support and [GenerateContent](https://ai.google.dev/api/generate-content), [x-goog-api-key](https://ai.google.dev/gemini-api/docs/quickstart) |
+| Groq | `api.groq.com` | [Models](https://console.groq.com/docs/models) and [Chat Completions](https://console.groq.com/docs/api-reference) under `/openai/v1`, bearer key |
+| DeepSeek | `api.deepseek.com` | [Models](https://api-docs.deepseek.com/api/list-models/) and [Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion), bearer key |
+| Anthropic | `api.anthropic.com` | [Models](https://platform.claude.com/docs/en/api/models/list) and [Messages](https://platform.claude.com/docs/en/api/messages/create), x-api-key and [API version](https://platform.claude.com/docs/en/api/versioning) 2023-06-01 |
+
+### Custom HTTPS server
+
+**Only configure a server you trust. It receives your key directly.** Enter the API base including the version segment. The extension appends `/chat/completions` for OpenAI compatibility or `/messages` for Anthropic compatibility. The list defaults to `/models` under the base. Override it with an absolute path or same-origin HTTPS URL. Choose `id`, `name` or `model` for entries in a top-level array, `data` or `models`. No arbitrary headers, executable mappings, redirects, embedded credentials, query strings, fragments, nonstandard ports or IP literals are supported.
+
+Validation rejects localhost, single-label hosts and known local suffixes. It cannot prove where a public-looking domain resolves or prevent DNS rebinding. There is no DNS probe. Verify the destination yourself and use a limited provider key.
+
+</details>
+
+**Key lifetime.** AI stays off if session storage is unavailable. Restarting the browser or reloading the extension may clear the key. Saving a different provider or custom configuration removes the previous credential. **Clear API key** removes the stored key immediately. It cannot recall a request, revoke a provider key, or protect against a compromised device.
 
 ## Troubleshooting
 
-- **Manifest missing** — extract the archive and select the folder directly containing `manifest.json`.
-- **Page unavailable** — browser pages, extension stores, IPv6 literals and restricted tabs are unsupported. Check site access and reopen on a regular page.
-- **Few findings** — wait for rendering and scan again. Bundling, nested frames or unsupported markers can hide clues.
-- **AI off or request failed** — check the session key, host permission, model, quota and connection. A timeout or unsupported response leaves your note intact.
+| Symptom | What to check |
+| --- | --- |
+| Chrome cannot find the manifest | Select the extracted folder directly containing `manifest.json`. Check the browser minimum above. |
+| Firefox reports corruption or a disabled service worker | Rebuild and load `dist/firefox/manifest.json` temporarily. Both source manifests target Chrome. Renaming a ZIP to XPI does not sign it. |
+| Page unavailable | Use a regular HTTP or HTTPS page. Browser internals, extension stores, restricted tabs, and IPv6 literals are unsupported. |
+| Partial scan, missing versions, or empty Company | Wait for rendering and rescan. Check sampling warnings. Frames, malformed markup, inaccessible properties, and unversioned bundles can leave gaps. Company extraction can fail independently. |
+| AI unavailable or no models | Check session storage, host consent, endpoint, model ID, and quota. Check the key for 401, account access for 403, and retry later for 429. Try manual model entry if discovery fails. |
+| Copy blocked | Focus the popup and click the copy button directly. |
 
 ## Development
 
-Run `npm test` or `node test.js` with Node 22+. No install is needed. Offline tests compare manifests, exercise matching and report formatting, and mock Chrome and provider calls. They do not launch a browser.
+Recommended tools are Node.js 22.12+ with npm and Python 3.9+ as `python3`. Run from the repository root. No dependency installation is needed.
 
-Rules ship as reviewed JavaScript. The local index ships with the source. No synchronization or build step is required to load it. For a cdnjs change, check the package listing, edit its literal `cdnFiles` arguments and provenance link, add a typed resource fixture and a near miss, then run `npm test` before reloading. For updates, confirm the marker against a public product example or an authorized local fixture. Record its origin and review any license terms before contributing. Never paste third-party rule sets into the catalog.
+```sh
+npm test
+npm run package
+npm run validate
+```
 
-Extend [signals.js](extension/signals.js) only for fixed selectors or property paths. Add bounded signatures in [catalog.js](extension/catalog.js) with a name, category, description, alternative signal patterns and optional confidence. Keep matches limited to safe fragments. Capture only explicit versions in group one. Include positive, negative and conflict fixtures in [test.js](test.js). Keep both manifests aligned, check both load paths and avoid private data in issues or pull requests.
+| Command | Scope |
+| --- | --- |
+| `npm test` | Offline detection, contact extraction, redaction, reports, mocked providers, reproducible packages, and simulated background modules |
+| `npm run package` | Write `dist/recon-buddy-chrome.zip`, `dist/recon-buddy-firefox.zip`, and the unpacked `dist/firefox/` directory |
+| `npm run validate` | Check build outputs against the current files, manifest references, permissions, and packaging allowlist |
 
-## License
+These checks do not exercise live browsers or providers. Before release, load both targets on an authorized fixture. Test scanning, comparison, contact exclusions, permission denial, AI preview cancellation, key clearing, and restart behavior.
 
-[MIT](LICENSE)
+### Contribute a detection
+
+1. Document a specific browser-visible signal with a public source, provenance, and reuse terms. Keep fixtures synthetic.
+2. Add a bounded rule to [catalog.js](extension/catalog.js) or [additions.js](extension/additions.js). Put fixed selectors and property paths in [signals.js](extension/signals.js). Capture an explicit version in group one when supported.
+3. Add a row to the [evidence index](docs/catalog.md) with a positive fixture and near miss. The offline suite reads this table. Add version, conflict, and redaction cases to [test.js](test.js) as applicable.
+4. Run all three commands above. Keep both Chrome manifests aligned and update the packaging allowlist for new runtime files. Exclude keys, personal scans, and generated packages from pull requests.
+
+For imported records, follow the [incremental review workflow](docs/fingerprint-import.md) and preserve the source paths, hashes, notices, and [batch ledger](docs/fingerprint-ledger.md).
+
+## License and provenance
+
+[MIT License](LICENSE) · Copyright © 2026 Recon Buddy contributors.
+
+The [provenance notes](docs/provenance.md) document the independently written rules and the Wappalyzer fork and ProjectDiscovery implementation reviewed for design ideas. Their code and fingerprint databases were not imported.
+
+The project owner identified the separately supplied catalog as original work and authorized its integration. The supplied directory contained no separate license notice. Confirm redistribution terms before publishing the data.

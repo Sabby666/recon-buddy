@@ -1,1 +1,10 @@
-{"name":"recon-buddy","private":true,"type":"module","scripts":{"test":"node test.js"}}
+{
+  "name": "recon-buddy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test.js && node tools/test-company.mjs && node tools/test-providers.mjs && node tools/test-fingerprints.mjs && python3 tools/package.py --test",
+    "package": "python3 tools/package.py",
+    "validate": "python3 tools/package.py --validate"
+  }
+}

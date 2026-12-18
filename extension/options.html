@@ -1,17 +1,28 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Recon Buddy settings</title><link rel="stylesheet" href="style.css"></head>
-<body class="options"><header><img src="icon.png" alt="" width="32">Recon Buddy</header>
+<body class="options"><header><img src="logo.svg" alt="" width="32">Recon Buddy</header>
 <main><div class="eyebrow">Recon Buddy · Preferences</div><h1>Settings</h1>
 <form id="settings">
 <section><h2>AI assistant <small id="state">Off</small></h2>
-<p>Optional. Review the selected names, optional versions and question before sending. Only confirmation sends a request. Provider charges may apply.</p>
-<label>Provider<select id="provider"><option>OpenAI</option><option>Groq</option></select></label>
-<code id="endpoint"></code>
-<label>Model ID<input required id="model" maxlength="100" spellcheck="false"></label>
-<label>Session API key<input type="password" id="key" autocomplete="off" maxlength="512" placeholder="Leave blank to keep the current key"></label>
-<p>Stored in browser memory until restart or extension reload. Changing provider clears the old key on save. Saving a new key requests access to the selected API host.</p>
-<button id="clear" type="button">Clear API key</button></section>
+<p>Local scans work without AI. Saving a new key contacts the selected provider to list models. Scan data requires a separate preview and confirmation.</p>
+<label>Provider<select id="provider"></select></label>
+<fieldset id="custom" hidden>
+<legend>Custom HTTPS provider</legend>
+<p>Only use a service you trust. This server receives your key directly, plus the fields you confirm. Use the API base including any version path.</p>
+<label>API base URL<input id="base" placeholder="https://api.provider.com/v1" maxlength="350" autocomplete="off" spellcheck="false"></label>
+<label>Protocol<select id="protocol"><option value="openai">OpenAI compatible</option><option value="anthropic">Anthropic compatible</option></select></label>
+<label>Model list URL or absolute path (optional)<input id="listURL" maxlength="350" placeholder="Defaults to models under the API base" autocomplete="off"></label>
+<label>Model ID field<select id="field"><option>id</option><option>name</option><option>model</option></select></label>
+</fieldset>
+<div class="endpoint"><strong id="apiHost"></strong><code id="endpoint"></code></div>
+<label>Session API key<input type="password" id="key" autocomplete="off" maxlength="512" placeholder="Leave blank to keep this provider’s key"></label>
+<p>Stored in browser memory until restart or extension reload. Saving a different provider or endpoint clears the previous key. Access is requested only for the displayed host.</p>
+<div class="row"><button type="submit" id="discover">Save &amp; list models</button><button id="clear" type="button">Clear API key</button></div>
+<label>Model ID · search suggestions or enter manually<input id="model" type="search" list="models" maxlength="128" autocomplete="off" spellcheck="false" placeholder="Choose a model after connecting"></label>
+<datalist id="models"></datalist>
+<p id="discovery" role="status">Some listed models may not support text generation. Save settings after selecting a model.</p>
+</section>
 <section><h2>Shortcuts</h2>
 <p>Opening an external lookup shares the hostname with that service.</p>
 <label><input id="copy" type="checkbox">Copy hostname and technology list</label>
@@ -21,7 +32,7 @@
 <section><h2>Local history</h2>
 <p>Snapshots are saved only when you choose Save snapshot. This device keeps up to 20 across all hosts. Clearing removes them all.</p>
 <button type="button" id="erase">Clear history</button><span role="status" id="historyStatus"></span></section>
-<div class="row"><button class="primary">Save settings</button><span role="status" id="status"></span></div>
+<div class="row"><button id="saveSettings" class="primary">Save settings</button><span role="status" id="status"></span></div>
 </form>
 <section id="library">
 <h2>Technology directory</h2>

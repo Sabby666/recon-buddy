@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import {readFileSync, accessSync} from 'node:fs'
 import {match,catalog,cdnFiles} from './extension/catalog.js'
-import {defaults,validate,hostname,providers,origin} from './extension/settings.js'
+const getURL = path => 'chrome-extension://test/' + path
+globalThis.chrome = {runtime:{getURL}}
+const {defaults,validate,hostname,providers,origin} = await import('./extension/settings.js')
 const m = JSON.parse(readFileSync('extension/manifest.json'))
 const root = JSON.parse(readFileSync('manifest.json'))
 const expected = structuredClone(m)
@@ -13,8 +15,8 @@ assert.deepEqual(root,expected)
 assert.equal(m.manifest_version,3)
 for (const file of [m.options_page,m.action.default_popup,m.background.service_worker,...Object.values(m.icons)])
   accessSync('extension/'+file)
-assert.deepEqual(m.optional_host_permissions,Object.keys(providers).map(origin))
-assert.deepEqual(match({asset:['fakecdn.shopify.com/a','site.test/jquery-ui.js']}),[])
+assert.deepEqual(m.optional_host_permissions,[...Object.keys(providers).map(origin),"https://*/*"])
+assert.deepEqual(match({asset:['fakecdn.shopify.com/a'],script:['site.test/jquery-ui.js']}),[])
 const hits = match({generator:['WordPress 6'],asset:['site.test/wp-content/a'],global:['Vue'],timing:['cfCacheStatus']})
 assert.deepEqual(hits.map(t=>t.name),['WordPress','Vue','Cloudflare'])
 assert.equal(hits[0].evidence.length,2)
@@ -26,23 +28,24 @@ for(const bad of [{provider:'__proto__'},{provider:'https://else.test'},{dns:1},
   assert.throws(()=>validate({...defaults,...bad}))
 
 let listener, request, credential
-const sender = {id:'test',url:root.action.default_popup}
-globalThis.chrome = {
-  runtime:{id:'test',getManifest:()=>root,getURL:x=>x,onMessage:{addListener:fn=>listener=fn}},
+const sender = {id:'test',url:getURL(root.action.default_popup)}
+Object.assign(globalThis.chrome,{
+  runtime:{id:'test',getManifest:()=>root,getURL,onMessage:{addListener:fn=>listener=fn}},
   permissions:{contains:async()=>true},
-  storage:{local:{get:async()=>({})},session:{get:async()=>({credential})}}
-}
+  storage:{local:{get:async()=>({})},session:{get:async()=>({credential}),set:async()=>{},remove:async()=>{}}}
+})
 globalThis.fetch = async (url,opts) => {
   request = {url,...opts}
   return Response.json({choices:[{message:{content:'Draft'}}]})
 }
 await import('./extension/worker.js')
+import {review} from './extension/review.js'
 import {preview,tasks} from './extension/assistant.js'
 import {compare,report,markdown,snapshot,versionLabel} from './extension/reports.js'
-import {scan} from './extension/scan.js'
+const {scan} = await import('./extension/scan.js')
 
 const technologies = match({
-  asset:['a.test/private/jquery-3.7.1.min.js','cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.js'],
+  script:['a.test/private/jquery-3.7.1.min.js','cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.js'],
   generator:['WordPress 6.5.2','Ghost 2.3.4-beta'],marker:['[ng-version]=17.1.0']
 })
 const get = name => technologies.find(t=>t.name === name)
@@ -51,8 +54,8 @@ assert.deepEqual(get('Angular').versions,['17.1.0'])
 assert.equal(versionLabel(get('Ghost')),'Version not detected.')
 assert.deepEqual(get('jQuery').versions,['3.6.0','3.7.1'])
 assert.match(versionLabel(get('jQuery')),/Conflicting/)
-assert.ok(get('jQuery').evidence.includes('Resource · /jquery-3.7.1.min.js'))
-assert.deepEqual(match({asset:['x/jquery-1.2.3.js.png','x/vue@1.2.3-beta/app.js']}),[])
+assert.ok(get('jQuery').evidence.includes('Script · /jquery-3.7.1.min.js'))
+assert.deepEqual(match({script:['x/jquery-1.2.3.js.png','x/vue@1.2.3-beta/app.js']}),[])
 assert.doesNotMatch(JSON.stringify(technologies),/private/)
 chrome.scripting = {executeScript:async ({world})=>{
   if (world) throw Error()
@@ -74,6 +77,7 @@ assert.deepEqual(compare(snapshot(current),current),[])
 assert.throws(()=>compare(snapshot(current),{...prior,host:'other.example'}))
 
 const send = msg => new Promise(resolve=>listener(msg,sender,resolve))
+const confirmed = request=>send({action:'send',request,confirmed:JSON.stringify(review(defaults,request),null,2)})
 const base = {action:'summary',provider:defaults.provider,model:defaults.model,
   question:'',findings:[{name:'Vue',versions:['3.2.1']}]}
 assert.equal((await send({action:'status'})).ready,false)
@@ -87,18 +91,18 @@ for (const bad of [null,{}, {action:'__proto__'},{findings:[]},{findings:['Vue']
 assert.equal(request,undefined)
 for (const action of Object.keys(tasks)) {
   const msg = {...base,action,question:action==='question'?'What does Vue do?':''}
-  assert.equal((await send(msg)).note,'Draft')
+  assert.equal((await confirmed(msg)).note,'Draft')
   assert.equal(request.url,providers.OpenAI)
   assert.equal(request.redirect,'error')
   assert.equal(JSON.parse(request.body).messages[1].content,preview(msg))
   assert.ok(request.body.includes('Vue') && !request.body.includes(credential.key))
 }
 globalThis.fetch = async () => Response.json({error:credential.key},{status:401})
-assert.match((await send(base)).error,/401/)
+assert.match((await confirmed(base)).error,/401/)
 globalThis.fetch = async () => Response.json({})
-assert.match((await send(base)).error,/invalid/)
+assert.match((await confirmed(base)).error,/invalid/)
 globalThis.fetch = async () => {throw new DOMException('','TimeoutError')}
-assert.match((await send(base)).error,/timed out/)
+assert.match((await confirmed(base)).error,/timed out/)
 console.log('Both manifests, detection, reports, compare, settings and six mocked AI actions passed.')
 
 // Match specific resource types and explicit versions. Never infer a runtime from a dependency.
@@ -197,12 +201,89 @@ assert.deepEqual(match({
     js.replace('1.9.4','1.9.4-beta'),js.replace('1.9.4','1'.repeat(100000)),
     cdn+'highlightXjs/1.2.3/highlight.min.js',cdn+'leaflet/1.9.4/'+ 'a'.repeat(950)+'.js'],
   style:[js],asset:[js],cookies:[js],headers:[js],html:[js],dns:[js]
-}),[])
+}).map(t=>t.name),['cdnjs'])
 for (const invalid of [
   ['leaflet','(a+)+.js'],['leaflet','[.css'],['.*','a.js'],['pkg','../a.js'],
   ['pkg','a.js','a.html'],['x'.repeat(49),'a.js'],['pkg','a'.repeat(81)+'.css'],
   ['pkg',{scriptSrc:'a.js'}],[null,'a.js'],['pkg',...Array(9).fill('a.js')]
 ]) assert.deepEqual(cdnFiles(...invalid),{})
-const weak = named({global:['Prism'],script:['x/prismjs@1.2.3/a.js']},'Prism')
+const weak = named({global:['Prism'],script:['unpkg.com/prismjs@1.2.3/a.js']},'Prism')
 assert.equal(weak.confidence,'Medium')
 console.log('CDN rules, malformed inputs, duplicate and conflicting evidence, and exports passed.')
+
+// The evidence index is also a version-controlled fixture for every catalog entry.
+const rows = readFileSync('docs/catalog.md','utf8').split('\n').filter(line=>line.startsWith('| ['))
+const covered = new Set()
+for (const row of rows) {
+  const [,ref,category,key,yes,no] = row.split('|').map(s=>s.trim())
+  const [,name,link] = ref.match(/^\[(.+)\]\((https:\/\/.+)\)$/)
+  assert.equal(new URL(link).protocol,'https:')
+  const positive = yes.slice(1,-1)
+  const negative = no.slice(1,-1)
+  const item = named({[key]:[positive]},name)
+  assert.equal(item?.category,category,name + ' missing or wrong category')
+  assert.ok(['High','Medium'].includes(item.confidence) && item.description && item.evidence.length)
+  assert.equal(named({[key]:[negative]},name),undefined,name + ' near miss')
+  const versions = positive.includes('3.2.1') ? ['3.2.1'] : []
+  assert.deepEqual(item.versions,versions,name)
+  for (const v of versions)
+    assert.ok(item.versionEvidence.some(pair=>pair.version===v && pair.evidence.includes(v) && item.evidence.includes(pair.evidence)))
+  if (positive.startsWith(cdn)) {
+    assert.equal(named({[key]:[positive.replace('3.2.1','build-deadbeef')]},name)?.versions.length ?? 0,0)
+    assert.equal(named({[key]:[positive.replace('3.2.1','1.2.3-beta')]},name)?.versions.length ?? 0,0)
+  }
+  covered.add(name)
+}
+assert.deepEqual(covered,new Set(catalog.map(t=>t.name)))
+console.log(covered.size + ' referenced technologies with positive and negative fixtures passed.')
+
+for (const text of ['Vue 9.0.1','React and Vue','Vue is deployed on Nginx','Node.js']) {
+  globalThis.fetch = async () => Response.json({choices:[{message:{content:text}}]})
+  assert.match((await confirmed(base)).error,/observations/)
+}
+globalThis.fetch = async () => Response.json({choices:[{message:{content:'Vue 3.2.1'}}]})
+assert.equal((await confirmed(base)).note,'Vue 3.2.1')
+assert.ok((await confirmed({...base,findings:[{name:'Vue',versions:[]}]})).error)
+
+const ga = 'https://www.googletagmanager.com/gtag/js?id=G-ABCDEF1234'
+const flood = 'https://123.fls.doubleclick.net/activityi;src=123;type=private'
+const scriptNode = src => ({localName:'script',src})
+resources.splice(0,resources.length,
+  scriptNode(ga),{localName:'iframe',src:flood},
+  scriptNode('https://example.org/_next/static/3.2.1/hash.js?v=1.2.3'),
+  scriptNode('https://widget.intercom.io/widget/secretapp'),
+  scriptNode('https://user:pass@bat.bing.com/bat.js'),
+  scriptNode('ftp://cdn.logr-in.com/LogRocket.min.js'))
+isolated.performance.getEntriesByType = type => [{nextHopProtocol:type==='navigation'?'h3':'h2'}]
+isolated.document.querySelector = s => ['meta[property="og:title"][content]','img[fetchpriority="high" i]'].includes(s)
+isolated.document.querySelectorAll = s => s.startsWith('script') ? resources :
+  s.startsWith('style[') ? ['5.1.2','5.1.2','6.0.0','private'].map(v=>({getAttribute:()=>v})) : []
+const observed = await scan(1,'demo.example')
+const lookup = name=>observed.technologies.find(t=>t.name===name)
+for (const name of ['Google Analytics 4','DoubleClick Floodlight','HTTP/3','Priority Hints','Open Graph','Next.js','Intercom'])
+  assert.deepEqual(lookup(name).versions,[],name)
+assert.deepEqual(lookup('styled-components').versions,['5.1.2','6.0.0'])
+for (const name of ['Google Tag Manager','Microsoft Advertising UET','LogRocket']) assert.equal(lookup(name),undefined)
+for (const output of [report(observed),markdown(observed),snapshot(observed)])
+  assert.doesNotMatch(JSON.stringify(output),/ABCDEF|private|secretapp|123\.fls|https?:|user:pass|hash\.js/)
+resources.splice(0,resources.length,
+  scriptNode(ga.replace('G-','AW-')),scriptNode(flood),{localName:'img',src:ga},
+  scriptNode(ga.replace('.com/','.com.example/')),scriptNode('https://demo.example/'+'x'.repeat(1100)))
+isolated.performance.getEntriesByType = type => [{nextHopProtocol:type==='navigation'?'h2':'h3'}]
+const limited = await scan(1,'demo.example')
+assert.ok(limited.partial)
+assert.ok(!limited.technologies.some(t=>['Google Analytics 4','DoubleClick Floodlight','HTTP/3'].includes(t.name)))
+for (const [name,signal] of [
+  ['Socket.IO','socket.io/3.2.1/socket.io.min.js'],['styled-components','styled-components/3.2.1/styled-components.min.js'],
+  ['KaTeX','KaTeX/3.2.1/katex.min.js'],['Plyr','plyr/3.2.1/plyr.min.js'],['web-vitals','web-vitals/3.2.1/web-vitals.js']
+]) {
+  assert.deepEqual(named({script:[cdn+signal]},name).versions,['3.2.1'])
+  assert.equal(named({script:[cdn+signal+'.map']},name),undefined)
+}
+assert.deepEqual(named({generator:['Webflow 3.2.1']},'Webflow').versions,['3.2.1'])
+assert.deepEqual(named({script:['cdn.jsdelivr.net/npm/@supabase/supabase-js@2']},'Supabase').versions,[])
+console.log('AI reply checks, page signals, redaction and alternate release paths passed.')
+for (const range of ['3','3.2']) {
+  assert.deepEqual(named({script:['unpkg.com/react@'+range+'/index.js']},'React').versions,[])
+  assert.deepEqual(named({script:['unpkg.com/katex@'+range+'/dist/katex.min.js']},'KaTeX').versions,[])
+}

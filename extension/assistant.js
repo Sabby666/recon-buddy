@@ -33,3 +33,15 @@ export function preview({action,findings,question,provider,model,...other}) {
   return tasks[action][1] + (question ? '\nQuestion — ' + question : '') + '\n' +
     findings.map(({name,versions}) => name + (versions.length ? ' · ' + versions.join(', ') : '')).join('\n')
 }
+
+// Prefer the longest catalog name so "Google Analytics 4" stays one observation.
+const names = catalog.map(t => t.name).sort((a,b)=>b.length-a.length)
+const mentioned = new RegExp('\\b(?:' + names.map(n=>n.replace(/[.*+?^$()|[\]\\]/g,'\\$&')).join('|') + ')\\b','gi')
+
+export function grounded(note, findings) {
+  const selected = new Set(findings.map(f=>f.name.toLowerCase()))
+  const versions = new Set(findings.flatMap(f=>f.versions))
+  return (note.match(mentioned) || []).every(name=>selected.has(name.toLowerCase())) &&
+    (note.match(/\d+(?:\.\d+)+/g) || []).every(v=>versions.has(v)) &&
+    !/\b(?:nginx|node\.js|apache http server|vulnerabilit(?:y|ies)|CVE-\d+)\b/i.test(note)
+}

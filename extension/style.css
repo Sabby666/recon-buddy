@@ -1,7 +1,7 @@
 * {box-sizing:border-box}
 [hidden] {display:none!important}
 body {margin:0;background:#f7f7f3;color:#1b2823;font:14px/1.5 "Helvetica Neue",Arial,sans-serif}
-.popup {width:416px;font-size:13px}
+.popup {width:440px;font-size:13px}
 header,.row,h2 {display:flex;align-items:center;gap:8px}
 header {background:white;padding:14px 20px;font-size:17px;font-weight:700;letter-spacing:-.5px;border-bottom:1px solid #e5e6df}
 header button,small {margin-left:auto}
@@ -14,7 +14,7 @@ h2 {font-size:1.15em;letter-spacing:-.02em;margin:0}
 .eyebrow,small {font:600 10px/1.5 monospace;letter-spacing:1px;text-transform:uppercase;color:#52645c}
 small {background:#e1f2e7;color:#28593d;border-radius:6px;padding:3px 7px;overflow-wrap:anywhere;max-width:60%}
 section {background:white;border:1px solid #eaeaea;border-radius:12px;margin-top:12px;padding:14px}
-p,code,[role=status],summary span {color:#56635d;font-size:12px;margin:8px 0;overflow-wrap:anywhere}
+p,code,p[role=status] {color:#56635d;font-size:12px;margin:8px 0;overflow-wrap:anywhere}
 .options p {font-size:14px}
 button,input,select,textarea {font:inherit;color:inherit;border:1px solid #84958a;border-radius:6px;padding:9px;background:white}
 button {cursor:pointer;font-weight:600;font-size:12px;padding:6px 10px;transition:background .15s}
@@ -28,26 +28,50 @@ label {display:block;font-weight:600;margin:14px 0 4px}
 label input,select {margin-top:5px;font-weight:400}
 input[type=checkbox] {accent-color:#276043;vertical-align:middle;margin:0 6px 0 0}
 
-.popup main {padding:16px 18px}
-.popup header {padding:11px 18px}
-.popup h1 {font-size:27px;margin-bottom:6px}
-#title {margin-top:0;max-height:54px;overflow:auto}
-#scan {width:100%;margin-top:6px}
+.popup main {padding:14px 16px;background:#f5f6f2}
+.popup header {padding:10px 16px}
+#settings {background:#f5f6f2;border-color:#d9dfda}
+.target {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#overview {min-width:0;flex:1}
+.popup h1 {font-size:26px;margin:4px 0}
+#title,#limits {margin:0;line-height:1.4}
+#title {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#intro {width:100%}
+#intro p {margin-bottom:0}
+#intro:not([hidden]) ~ #scan {width:100%}
+#scan {font-size:13px;background:#19382e;min-height:38px}
+#scan:hover {background:#285644}
 #status:empty,#feedback:empty,#saved:empty {display:none}
-nav {display:flex;gap:6px;margin:14px 0 0}
-nav button {flex:1;background:transparent;border-color:transparent;color:#506159}
-nav [aria-pressed=true] {background:#daebdf;color:#1b4430}
-.popup section {margin-top:8px}
-#links {gap:5px}
-#links button {padding:5px 7px}
+#status:not(:empty) {padding:6px 9px;border-left:3px solid #42705b;background:#e6efe7;color:#224333}
+nav {display:flex;border-bottom:1px solid #c9d4cd;margin:10px 0}
+nav button {flex:1;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;color:#455d52;padding:9px;font-size:13px}
+nav [aria-pressed=true] {border-color:#20614a;color:#173e30}
+.popup section {padding:13px;margin:0}
+#filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+#filters > * {margin:0;padding:7px;min-width:0;font-size:12px}
 #list,#choices,#diff {max-height:230px;overflow:auto;padding:0 3px}
-h3 {font:600 11px monospace;text-transform:uppercase;letter-spacing:1px;color:#53695d;margin:14px 0 4px}
-details {border-top:1px solid #eaeaea;padding:4px 0}
-summary {cursor:pointer;font-weight:600;padding:5px 2px}
-summary small {float:right;margin-left:6px;padding:2px 5px;font-size:10px}
-summary span {margin-left:6px;font-weight:400}
-.conflict span {color:#854612}
+#list {padding:0;max-height:222px}
+#links {gap:5px;margin-bottom:7px}
+#links:empty {display:none}
+#links button {padding:4px 7px}
+#tools {border-top:1px solid #dde4df;margin-top:8px;padding-top:10px}
+details {border-top:1px solid #e5eae6}
+summary {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 14px;gap:6px;cursor:pointer;align-items:center;padding:7px 5px;list-style:none}
+summary::-webkit-details-marker {display:none}
+summary::after {content:'+';font:bold 17px monospace;color:#376551}
+details[open] summary::after {content:'−'}
+details[open] summary {background:#edf5ef}
+summary > span {display:flex;flex-direction:column;align-items:flex-start;color:#51635a;font-size:12px;overflow-wrap:anywhere}
+summary strong {font-size:13px;color:#142e24}
+summary > span + span {align-items:flex-end;text-align:right}
+summary small {font-size:10px;letter-spacing:.4px;padding:1px 5px;max-width:none}
+summary.conflict > span + span {color:#8b4214}
+details p {margin:6px}
 details code {display:block;padding:5px 8px;background:#f6f6f2;margin:3px 0;border-radius:4px}
+@media (prefers-reduced-motion:no-preference) {
+  .popup section {animation:appear .16s ease-out}
+  @keyframes appear {from {opacity:0;transform:translateY(3px)}}
+}
 hr {border:0;border-top:1px solid #eaeaea;margin:16px 0}
 fieldset {border:0;margin:0;padding:0;min-width:0}
 legend {padding:0;font-weight:bold}
@@ -61,7 +85,27 @@ pre {font:12px/1.5 monospace;max-height:160px;overflow:auto}
 :focus-visible {outline:2px solid #367453;outline-offset:1px}
 summary:focus-visible {outline-offset:-2px}
 @media (prefers-reduced-motion:reduce) {* {transition:none!important}}
-#filters {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
-#filters select {min-width:0;margin:0}
 #filters #search {grid-column:1/-1}
 #filters #group[hidden] + #category {grid-column:1/-1}
+
+nav button {padding-inline:4px}
+.endpoint {background:#edf5ef;border-radius:8px;margin:14px 0;padding:12px}
+.endpoint strong,.endpoint code {display:block;overflow-wrap:anywhere}
+.endpoint code {margin:5px 0;white-space:pre-wrap}
+#custom {margin-top:14px}
+#contacts {max-height:218px;overflow:auto;margin:10px 0}
+#contacts div {padding:8px 4px;border-top:1px solid #dde4df;overflow-wrap:anywhere}
+#contacts strong,#contacts span {display:block}
+#contacts strong,#choose {color:#25503f;font-size:12px}
+#contacts p {font-size:11px;margin:2px 0}
+#redact {display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+#redact label {font-size:12px;margin:0;font-weight:400}
+#choose {margin-top:10px;font-weight:600}
+#choices.fields {grid-template-columns:minmax(0,1fr);max-height:142px}
+#choices label {overflow-wrap:anywhere}
+#confirmation {border-top:1px solid #d5e5dc;margin-top:12px}
+#confirmation pre {max-height:190px}
+@media (max-width:480px) {
+  .options main {margin:0;padding:12px}
+  .options section {padding:16px}
+}

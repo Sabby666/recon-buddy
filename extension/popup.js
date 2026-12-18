@@ -1,6 +1,9 @@
-import {tasks,preview} from './assistant.js'
+import {companyExport} from './company.js'
+import {companyTasks,review} from './review.js'
+import {api, allowLookup, companyAccess} from './platform.js'
+import {tasks} from './assistant.js'
 import {report,markdown,versionLabel,snapshot,compare} from './reports.js'
-import {readSettings, hostname, providers} from './settings.js'
+import {readSettings, hostname} from './settings.js'
 import {scan} from './scan.js'
 
 const el = id => document.getElementById(id)
@@ -11,7 +14,7 @@ const node = (tag,text) => {
   return item
 }
 let result, ai, pending, draft = ''
-el('settings').onclick = () => chrome.runtime.openOptionsPage()
+el('settings').onclick = () => api.runtime.openOptionsPage()
 
 async function copy(text, target='feedback') {
   try {
@@ -43,7 +46,12 @@ function shortcuts(host,settings) {
       if (!enabled) continue
       const link = node('button',label + ' ↗ ' + new URL(url).hostname)
       link.title = 'Share ' + host + ' with this external service'
-      link.onclick = () => chrome.tabs.create({url:url + encodeURIComponent(host)})
+      link.onclick = async () => {
+        try {
+          if (!await allowLookup()) return write('status','Hostname sharing declined.')
+          await api.tabs.create({url:url + encodeURIComponent(host)})
+        } catch { write('status','Could not open lookup. Check browser permissions.') }
+      }
       links.append(link)
     }
   }
@@ -92,20 +100,37 @@ function addTaxonomy(row,t) {
 
 function filterResults() {
   if (!result) return
-  const visible = selectedFindings(result.technologies)
-  write('count',visible.length+' of '+result.technologies.length)
+  const items = result.technologies
+  const visible = selectedFindings(items)
   const list = el('list')
   list.replaceChildren()
-  if (!visible.length) list.append(node('p','No matching findings.'))
+  list.scrollTop = 0
+  write('count',visible.length === items.length ? items.length + ' found' : visible.length + ' of ' + items.length)
+  if (!visible.length) {
+    list.append(node('p',items.length ? 'No matches for these filters.' : 'No catalog matches. Try again once the page has finished loading.'))
+    if (items.length) {
+      const clear = node('button','Clear filters')
+      clear.onclick = () => {
+        el('search').value = el('category').value = el('group').value = ''
+        filterResults()
+        el('search').focus()
+      }
+      list.append(clear)
+    }
+  }
   for (const t of visible) {
-    const details = document.createElement('details')
-    const summary = node('summary',t.name+' · '+t.category)
-    summary.append(node('small',t.confidence),node('span',versionLabel(t)))
+    const row = document.createElement('details')
+    const summary = document.createElement('summary')
+    const identity = node('span','')
+    identity.append(node('strong',t.name),node('span',t.category))
+    const info = node('span','')
+    info.append(node('span',versionLabel(t)),node('small',t.confidence))
+    summary.append(identity,info)
     if (t.versions.length > 1) summary.className = 'conflict'
-    details.append(summary,node('p',t.description))
-    addTaxonomy(details,t)
-    for (const e of t.evidence) details.append(node('code',e))
-    list.append(details)
+    row.append(summary,node('p',t.description))
+    addTaxonomy(row,t)
+    for (const e of t.evidence) row.append(node('code',e))
+    list.append(row)
   }
 }
 el('search').oninput = el('category').onchange = el('group').onchange = filterResults
@@ -121,13 +146,47 @@ function showInferences(items) {
   el('tools').prepend(details)
 }
 
+function companyView(company) {
+  el('contacts').replaceChildren()
+  write('copiedCompany','')
+  for (const box of document.querySelectorAll('#redact input')) box.checked=false
+  const fields=company?.fields ?? []
+  el('companyData').hidden=!fields.length
+  write('companyCount',company?.error ? 'Unavailable' : (company?.partial?'Partial · ':'')+fields.length+' fields')
+  write('companyStatus',company?.error ? 'Company extraction failed. Refresh this page and retry.' :
+    (company?.partial?'Partial sample. Some markup was invalid or exceeded limits. ':'') +
+    (fields.length ? 'Page evidence only. Details may be stale or incomplete and are not independently verified.' :
+      'No public organization details found on this page.'))
+  for (const {kind,value,source} of fields) {
+    const row=node('div','')
+    row.append(node('strong',kind),node('span',value),node('p',source))
+    el('contacts').append(row)
+  }
+}
+function copyCompany(json) {
+  const excluded=Array.from(document.querySelectorAll('#redact input:not(:checked)'),box=>box.value)
+  const data=companyExport(result.company,excluded)
+  if (!data.fields.length) return write('copiedCompany','Select a field to include.')
+  return copy(json ? JSON.stringify(data,null,2) : [data.notice,...data.fields.map(f=>f.kind+' — '+f.value+' ('+f.source+')')].join('\n'),'copiedCompany')
+}
+el('copyCompany').onclick=()=>copyCompany(false)
+el('exportCompany').onclick=()=>copyCompany(true)
+el('companyAI').onclick=()=>{
+  show('assistant')
+  el('task').value='organization'
+  el('task').onchange()
+  if (!el('composer').hidden) el('task').focus()
+}
+
 function render() {
+  companyView(result.company)
   const items = result.technologies
   el('intro').hidden = true
   el('overview').hidden = el('exports').hidden = el('tools').hidden = false
   write('host',result.host)
   write('title',result.title || 'Untitled page')
   write('stamp',(result.partial ? 'Partial' : 'Complete') + ' · ' + new Date(result.timestamp).toLocaleString())
+  write('scan','Rescan')
   showInferences(result.inferred)
   write('limits',result.limitations[0])
   write('reportHint','Reports include all findings, even when filters are active.')
@@ -135,6 +194,7 @@ function render() {
   filterResults()
   if (el('stack')) el('stack').disabled = !items.length
   if (!el('note').value || el('note').value === draft) {
+    write('noteLabel','Editable note')
     draft = result.host + ' — ' + (items.map(t => t.name).join(', ') || 'No matches') + ' (unverified)'
     el('note').value = draft
   }
@@ -147,11 +207,11 @@ async function historyView(save=false) {
   select.disabled = true
   write('diff','')
   try {
-    const {snapshots=[]} = await chrome.storage.local.get('snapshots')
+    const {snapshots=[]} = await api.storage.local.get('snapshots')
     const prior = snapshots.slice(0,save ? 19 : 20).filter(s => s.host === result.host && s.timestamp !== result.timestamp)
     if (save) {
       const updated = [snapshot(result),...snapshots].slice(0,20)
-      await chrome.storage.local.set({snapshots:updated})
+      await api.storage.local.set({snapshots:updated})
       write('saved','Saved locally. Clear history in Settings.')
     }
     prior.forEach((s,i) => select.add(new Option(new Date(s.timestamp).toLocaleString() + (s.partial ? ' · Partial' : ''),i)))
@@ -177,7 +237,7 @@ el('save').onclick = async () => {
   el('scan').disabled = el('composer').disabled = false
 }
 
-for (const [key,[label]] of Object.entries(tasks)) el('task').add(new Option(label,key))
+for (const [key,[label]] of Object.entries({...tasks,...companyTasks})) el('task').add(new Option(label,key))
 function resetPreview() {
   pending = null
   el('confirmation').hidden = true
@@ -186,45 +246,72 @@ function resetPreview() {
 }
 el('composer').oninput = resetPreview
 el('composer').onchange = resetPreview
+el('cancel').onclick=()=>{ resetPreview(); el('review').focus() }
+const companyMode = ()=>Object.hasOwn(companyTasks,el('task').value)
 el('task').onchange = () => {
   resetPreview()
   el('ask').hidden = el('task').value !== 'question'
   el('versions').checked = el('task').value === 'versions'
+  el('versionChoice').hidden=companyMode()
+  fillChoices()
+}
+
+function fillChoices() {
+  const company=companyMode()
+  const items=company ? result?.company?.fields : result?.technologies
+  const choices=el('choices')
+  choices.replaceChildren()
+  choices.classList.toggle('fields',company)
+  write('choose',company?'Select exact values to share · no sources included':'Choose findings')
+  if (!items?.length) return choices.append(node('p','No fields for this task.'))
+  items.forEach((t,i)=>{
+    const label=node('label','')
+    const box=document.createElement('input')
+    box.type='checkbox'
+    box.value=i
+    label.append(box,company?t.kind+' · '+t.value:t.name)
+    choices.append(label)
+  })
 }
 
 function prepareAI() {
   el('choices').replaceChildren()
-  el('composer').hidden = !ai?.ready || !result?.technologies.length
+  el('composer').hidden = !ai?.ready || !(result?.technologies.length || result?.company?.fields.length)
   write('ai',ai?.ready ? ai.provider : 'AI off')
   write('hint',!ai?.ready ? ai?.reason || 'Assistant unavailable. Notes work offline.' :
-    el('composer').hidden ? 'Scan a page with matches to use AI.' : 'Only selected findings and your prompt are shared. Review before sending.')
+    el('composer').hidden ? 'Scan a page with matches to use AI.' : 'Select only public information. Preview before sending.')
   if (el('composer').hidden) return
-  result.technologies.forEach((t,i) => {
-    const label = node('label','')
-    const box = document.createElement('input')
-    box.type = 'checkbox'
-    box.value = i
-    label.append(box,t.name)
-    el('choices').append(label)
-  })
+  if (!result.technologies.length) el('task').value='organization'
+  else if (!result.company?.fields.length && companyMode()) el('task').value='summary'
+  el('task').onchange()
 }
 
 el('review').onclick = () => {
   resetPreview()
-  const action = el('task').value
-  const findings = Array.from(document.querySelectorAll('#choices input:checked'),box => {
-    const {name,versions} = result.technologies[box.value]
-    return {name,versions:el('versions').checked ? versions : []}
-  })
-  const request = {action,findings,provider:ai.provider,model:ai.model,
-    question:action === 'question' ? el('question').value.trim() : ''}
+  const action=el('task').value
+  const selected=Array.from(document.querySelectorAll('#choices input:checked'),box=>Number(box.value))
+  const request={action,provider:ai.provider,model:ai.model}
+  if (companyMode()) {
+    request.fields=selected.map(i=>{
+      const {kind,value}=result.company.fields[i]
+      return {kind,value}
+    })
+  } else {
+    request.question=action==='question'?el('question').value.trim():''
+    request.findings=selected.map(i=>{
+      const {name,versions}=result.technologies[i]
+      return {name,versions:el('versions').checked?versions:[]}
+    })
+  }
   try {
-    write('preview',preview(request))
-    pending = request
-    write('destination',new URL(providers[ai.provider]).hostname + ' · ' + ai.model +
-      ' · Includes fixed safety instructions. A successful reply replaces the note.')
-    el('confirmation').hidden = false
-    el('send').focus()
+    const exact=review(ai,request)
+    const confirmed=JSON.stringify(exact,null,2)
+    write('preview',confirmed)
+    pending={action:'send',request,confirmed}
+    write('destination',ai.provider+' · '+new URL(exact.url).hostname+' · '+ai.model+
+      ' · Exact URL and body below. Authentication is hidden. A reply replaces the current note.')
+    el('confirmation').hidden=false
+    el('cancel').focus()
   } catch (error) { write('feedback',error.message) }
 }
 
@@ -237,9 +324,12 @@ el('send').onclick = async () => {
   el('save').disabled = el('composer').disabled = el('scan').disabled = note.readOnly = true
   write('feedback','Waiting for AI…')
   try {
-    const reply = await chrome.runtime.sendMessage(message)
+    const grant=companyAccess(message.request)
+    if (grant && !await api.permissions.request(grant)) return write('feedback','Sharing permission declined. Nothing sent.')
+    const reply = await api.runtime.sendMessage(message)
     if (!reply.note) return write('feedback',reply.error)
     note.value = reply.note
+    write('noteLabel','AI-generated draft · editable')
     note.rows = 8
     write('feedback','AI draft · verify before use')
     note.focus()
@@ -250,11 +340,14 @@ el('send').onclick = async () => {
   }
 }
 
-const getAI = () => chrome.runtime.sendMessage({action:'status'}).catch(() => null)
+const getAI = () => api.runtime.sendMessage({action:'status'}).catch(() => null)
 el('scan').onclick = async () => {
   el('scan').disabled = true
-  show('results')
+  write('scan','Scanning…')
   el('filters').hidden = true
+  if (el('company').hidden) show('results')
+  companyView(null)
+  write('companyStatus','Reading public organization details…')
   result = null
   resetPreview()
   prepareAI()
@@ -266,7 +359,7 @@ el('scan').onclick = async () => {
   write('count','Awaiting scan')
   write('status','Reading page signals…')
   try {
-    const [tab] = await chrome.tabs.query({active:true,currentWindow:true})
+    const [tab] = await api.tabs.query({active:true,currentWindow:true})
     const host = hostname(tab?.url)
     if (!host) return write('status','Open a regular HTTP or HTTPS page and grant tab access.')
     result = await scan(tab.id,host)
@@ -276,7 +369,14 @@ el('scan').onclick = async () => {
     ai = await getAI()
     prepareAI()
   } catch { write('status','Cannot read this page. Check tab access or reopen on an unrestricted site.') }
-  finally { el('scan').disabled = false }
+  finally {
+    el('scan').disabled = false
+    if (!result) {
+      write('scan','Scan current tab')
+      write('companyCount','Unavailable')
+      write('companyStatus',el('status').textContent)
+    }
+  }
 }
 ai = await getAI()
 prepareAI()
