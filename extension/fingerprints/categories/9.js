@@ -1,0 +1,1 @@
+export default {"id":9,"record":{"groups":[5,7],"name":"Hosting panels","priority":2},"schema":1,"sha256":"98725a70537a2215a9b151e1a1a111a992428d838e9c701b3302e0901f2d616a","source":"categories.json"}
