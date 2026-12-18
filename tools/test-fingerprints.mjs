@@ -16,9 +16,9 @@ assert.equal(categories.size,109)
 const inventory = [...directory.values()]
 assert.equal(inventory.reduce((n,t)=>n+t.converted+Object.values(t.skipped).reduce((a,b)=>a+b,0),0),15909)
 assert.equal(inventory.reduce((n,t)=>n+t.converted,0),coverage.active+coverage.shared+coverage.excluded)
-assert.equal(coverage.active,8621)
+assert.equal(coverage.active,8623)
 assert.equal(coverage.shared,156)
-assert.equal(importedNames.size,5101)
+assert.equal(importedNames.size,5103)
 assert.ok(runtimePaths.length<=5500)
 for (const t of inventory) {
   assert.ok(t.categories.length && t.categories.every(Boolean))
@@ -111,3 +111,5 @@ console.log('Directory, direct prerequisites, exclusions, property isolation and
 assert.equal(mergeFingerprints({properties:['Modernizr._version=3.6.1']},[])[0].versions[0],'3.6.1')
 assert.equal(mergeFingerprints({marker:['input[type="hidden"][name="__VIEWSTATE"]']},[])[0].name,'Microsoft ASP.NET')
 assert.deepEqual(mergeFingerprints({marker:['input[name="__VIEWSTATE"]']},[]),[])
+assert.equal(mergeFingerprints({marker:['script[data-requiremodule^="oroui/"]']},[])[0].name,'OroCommerce')
+assert.equal(mergeFingerprints({marker:['link[rel~="stylesheet"][href*="catalog/view/theme/rgen-opencart/"]']},[])[0].name,'OpenCart')

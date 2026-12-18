@@ -73,6 +73,10 @@ def extra(field, key, raw):
         # Match only the presence of a Web Forms marker. Never read form values.
         if pattern == "input[name*='__VIEWSTATE']":
             return "marker", 'input[type="hidden"][name="__VIEWSTATE"]', "", False, None
+        if pattern == "script[data-requiremodule^='oroui/']":
+            return "marker", 'script[data-requiremodule^="oroui/"]', "", False, None
+        if pattern.startswith("link[href*='catalog/view/theme/rgen-opencart/'],"):
+            return "marker", 'link[rel~="stylesheet"][href*="catalog/view/theme/rgen-opencart/"]', "", False, None
         # A single supported branch is sufficient for a source OR selector.
         for branch in pattern.split(",")[:6]:
             node = RESOURCE.fullmatch(branch.strip())
