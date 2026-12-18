@@ -228,4 +228,46 @@ Converter `d312d5d` · Runtime `368d2c9` · Directory `ac3c22e` · Reachability 
 - `85e45a8` reviewed m.json part 1. Microsoft ASP.NET and Modernizr gained one condition each.
 - `e15f9a4` reviewed o.json part 1. OpenCart and OroCommerce gained one condition each.
 
-Each correction moved two records and two conditions into the converted totals. Final counts are 7,728 records, 5,175 with compiled clues, 8,787 converted conditions and 7,122 skipped. The [method](fingerprint-import.md) explains runtime exclusions.
+Each correction moved two records and two conditions into the converted totals. Second-pass counts were 7,728 records, 5,175 with compiled clues, 8,787 converted conditions and 7,122 skipped. The [method](fingerprint-import.md) explains runtime exclusions.
+
+## Relationship and literal expansion
+
+Converter `3b407f5` · Runtime and reporting `1dc5a0f`. Each row represents one source batch. Counts below supersede the previous conversion totals. The 35 commits preserve all 7,728 entries and cover all 1,413 implication links. Of 15,909 source conditions, 9,202 were converted and 6,707 remain unsupported or filtered. There are 5,413 records with at least one converted condition before runtime exclusions, alias merging and prerequisite checks.
+
+| Commit | Unit | Records | With clues | Converted | Skipped | Links | File |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `f292c5f70d` | `technologies/_.json/1` | 32 | 16 | 25 | 33 | 4 | [_-1.js](../extension/fingerprints/technologies/_-1.js) |
+| `27d0cd57cb` | `technologies/a.json/1` | 350 | 246 | 470 | 350 | 78 | [a-1.js](../extension/fingerprints/technologies/a-1.js) |
+| `ba45212798` | `technologies/a.json/2` | 229 | 152 | 270 | 236 | 33 | [a-2.js](../extension/fingerprints/technologies/a-2.js) |
+| `e572542a65` | `technologies/b.json/1` | 350 | 249 | 453 | 266 | 65 | [b-1.js](../extension/fingerprints/technologies/b-1.js) |
+| `41c6f27f35` | `technologies/b.json/2` | 33 | 24 | 38 | 23 | 1 | [b-2.js](../extension/fingerprints/technologies/b-2.js) |
+| `8f6392dabf` | `technologies/c.json/1` | 350 | 241 | 411 | 260 | 50 | [c-1.js](../extension/fingerprints/technologies/c-1.js) |
+| `a0428d8f63` | `technologies/c.json/2` | 285 | 202 | 333 | 228 | 39 | [c-2.js](../extension/fingerprints/technologies/c-2.js) |
+| `d8e88b7618` | `technologies/d.json/1` | 266 | 184 | 311 | 229 | 60 | [d-1.js](../extension/fingerprints/technologies/d-1.js) |
+| `9e1f58112e` | `technologies/e.json/1` | 292 | 202 | 346 | 237 | 60 | [e-1.js](../extension/fingerprints/technologies/e-1.js) |
+| `8cd891940d` | `technologies/f.json/1` | 339 | 228 | 386 | 314 | 56 | [f-1.js](../extension/fingerprints/technologies/f-1.js) |
+| `2e8753d1d5` | `technologies/g.json/1` | 289 | 201 | 345 | 281 | 60 | [g-1.js](../extension/fingerprints/technologies/g-1.js) |
+| `20e80ebcd5` | `technologies/h.json/1` | 208 | 139 | 263 | 175 | 48 | [h-1.js](../extension/fingerprints/technologies/h-1.js) |
+| `df54e90929` | `technologies/i.json/1` | 204 | 137 | 232 | 176 | 31 | [i-1.js](../extension/fingerprints/technologies/i-1.js) |
+| `498ecd8b5e` | `technologies/j.json/1` | 112 | 74 | 108 | 123 | 29 | [j-1.js](../extension/fingerprints/technologies/j-1.js) |
+| `7456b7c001` | `technologies/k.json/1` | 172 | 126 | 212 | 136 | 40 | [k-1.js](../extension/fingerprints/technologies/k-1.js) |
+| `6a89c88ce4` | `technologies/l.json/1` | 259 | 193 | 341 | 207 | 35 | [l-1.js](../extension/fingerprints/technologies/l-1.js) |
+| `31dfc41eda` | `technologies/m.json/1` | 350 | 238 | 404 | 377 | 63 | [m-1.js](../extension/fingerprints/technologies/m-1.js) |
+| `e715ac987c` | `technologies/m.json/2` | 99 | 62 | 92 | 66 | 28 | [m-2.js](../extension/fingerprints/technologies/m-2.js) |
+| `0123753d9e` | `technologies/n.json/1` | 161 | 106 | 176 | 145 | 31 | [n-1.js](../extension/fingerprints/technologies/n-1.js) |
+| `80de273d77` | `technologies/o.json/1` | 215 | 145 | 235 | 213 | 56 | [o-1.js](../extension/fingerprints/technologies/o-1.js) |
+| `b3ab768123` | `technologies/p.json/1` | 350 | 252 | 421 | 272 | 58 | [p-1.js](../extension/fingerprints/technologies/p-1.js) |
+| `98286f1b5b` | `technologies/p.json/2` | 210 | 137 | 235 | 199 | 41 | [p-2.js](../extension/fingerprints/technologies/p-2.js) |
+| `0b57ceff1b` | `technologies/q.json/1` | 66 | 52 | 84 | 43 | 2 | [q-1.js](../extension/fingerprints/technologies/q-1.js) |
+| `9b45e69abd` | `technologies/r.json/1` | 340 | 251 | 411 | 262 | 61 | [r-1.js](../extension/fingerprints/technologies/r-1.js) |
+| `a5fa391b5c` | `technologies/s.json/1` | 350 | 246 | 416 | 342 | 72 | [s-1.js](../extension/fingerprints/technologies/s-1.js) |
+| `eed93fc2d5` | `technologies/s.json/2` | 350 | 263 | 443 | 269 | 65 | [s-2.js](../extension/fingerprints/technologies/s-2.js) |
+| `46bc69f7ad` | `technologies/s.json/3` | 191 | 136 | 220 | 199 | 36 | [s-3.js](../extension/fingerprints/technologies/s-3.js) |
+| `c3f7176b85` | `technologies/t.json/1` | 350 | 252 | 396 | 253 | 38 | [t-1.js](../extension/fingerprints/technologies/t-1.js) |
+| `463839309c` | `technologies/t.json/2` | 93 | 70 | 116 | 79 | 7 | [t-2.js](../extension/fingerprints/technologies/t-2.js) |
+| `dbb7299ddc` | `technologies/u.json/1` | 117 | 89 | 150 | 97 | 19 | [u-1.js](../extension/fingerprints/technologies/u-1.js) |
+| `83c9dbad7f` | `technologies/v.json/1` | 197 | 140 | 248 | 181 | 31 | [v-1.js](../extension/fingerprints/technologies/v-1.js) |
+| `98dd37c024` | `technologies/w.json/1` | 299 | 211 | 364 | 227 | 64 | [w-1.js](../extension/fingerprints/technologies/w-1.js) |
+| `37ce59bc3a` | `technologies/x.json/1` | 35 | 19 | 30 | 50 | 12 | [x-1.js](../extension/fingerprints/technologies/x-1.js) |
+| `2c371ffd5e` | `technologies/y.json/1` | 78 | 51 | 88 | 83 | 20 | [y-1.js](../extension/fingerprints/technologies/y-1.js) |
+| `9960f7090e` | `technologies/z.json/1` | 107 | 79 | 129 | 76 | 20 | [z-1.js](../extension/fingerprints/technologies/z-1.js) |
