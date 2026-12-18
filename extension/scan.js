@@ -1,3 +1,4 @@
+import {extraMarkers, mergeFingerprints} from './fingerprints.js'
 import { match } from './catalog.js'
 import { markers, properties } from './signals.js'
 import { hostname } from './settings.js'
@@ -64,7 +65,7 @@ function globals(fields) {
 }
 
 export async function scan(tabId, host) {
-  const [page] = await chrome.scripting.executeScript({target:{tabId}, func:collect, args:[markers]})
+  const [page] = await chrome.scripting.executeScript({target:{tabId}, func:collect, args:[[...markers,...extraMarkers]]})
   if (!host || page.result.host !== host || hostname('https://' + host) !== host) throw Error()
   const gaps = page.result.limited ? ['Page sampling limit reached'] : []
   try {
@@ -77,9 +78,10 @@ export async function scan(tabId, host) {
     page.result.global = hits
     if (partial) gaps.push('Some window properties unavailable')
   } catch { gaps.push("Window properties unavailable") }
+  const technologies = mergeFingerprints(page.result,match(page.result),gaps)
   return {
     host, title:page.result.title, timestamp:new Date().toISOString(),
-    partial:gaps.length > 0, gaps, technologies:match(page.result),
+    partial:gaps.length > 0, gaps, technologies,
     limitations:['Security response headers unavailable with current permissions.',
       'Top document only. Matches are best effort and cannot establish vulnerabilities.']
   }

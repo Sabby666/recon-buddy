@@ -1,5 +1,8 @@
 import {catalog,validVersion} from './catalog.js'
 
+import {importedNames} from './fingerprints.js'
+
+const allowedNames = new Set([...catalog.map(t=>t.name),...importedNames])
 export const tasks = {
   summary:['Summarize findings','Summarize the observations in plain language.'],
   relationships:['Explain the stack','Explain each role and label possible relationships as guesses.'],
@@ -14,12 +17,12 @@ const exact = (obj,keys) => obj && typeof obj === 'object' && !Array.isArray(obj
 export function preview({action,findings,question,provider,model,...other}) {
   if (Object.keys(other).length || typeof action !== 'string' || !Object.hasOwn(tasks,action) ||
       typeof provider !== 'string' || typeof model !== 'string') throw Error('Invalid request.')
-  if (!Array.isArray(findings) || !findings.length || findings.length > catalog.length)
-    throw Error('Select at least one finding.')
+  if (!Array.isArray(findings) || !findings.length || findings.length > 50)
+    throw Error('Select between 1 and 50 findings.')
   const seen = new Set()
   for (const item of findings) {
     if (!exact(item,['name','versions']) || seen.has(item.name) ||
-        !catalog.some(t => t.name === item.name) || !Array.isArray(item.versions) ||
+        !allowedNames.has(item.name) || !Array.isArray(item.versions) ||
         item.versions.length > 12 || !item.versions.every(validVersion))
       throw Error('Invalid finding or too many version clues.')
     seen.add(item.name)
